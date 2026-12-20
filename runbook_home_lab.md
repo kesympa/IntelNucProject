@@ -1,0 +1,650 @@
+# Runbook Home-Lab — Intel NUC (Fedora Server)
+
+Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_points.md) · Problemi di sicurezza aperti: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md) · Decisioni: [ADR-001](adr/ADR-001-dns-record-pubblico.md), [ADR-002](adr/ADR-002-accesso-remoto-route-32.md), [ADR-003](adr/ADR-003-backup-restic-r2.md)
+
+## 0. Panoramica
+
+| Componente | Dove gira | Accesso |
+|---|---|---|
+| Fedora Server 45 | host (NUC7i5DNKPC, hostname `INTEL-NUC`) | `ssh fedora-srv` (`192.168.1.111`, LAN e via subnet route) · `ssh michaela@intel-nuc` (IP Tailscale, solo admin) · terminale Cockpit |
+| Cockpit | nativo (host) | `https://cockpit.familynet.fyi` · Tailscale `https://cockpit.burro-tarpon.ts.net` |
+| quadletman 0.5.5 beta | nativo (host, `127.0.0.1:8080`) | Tailscale `https://quadletman.burro-tarpon.ts.net` |
+| Tailscale | nativo (host) | IP `100.65.136.68`, tag `tag:server`, subnet router `192.168.1.111/32` (solo il NUC) |
+| Samba | nativo (host) | `smb://smb.familynet.fyi/media` |
+| Caddy | compartment rootless `caddy` (`qm-caddy`) | porte host 80/443 |
+| Jellyfin | compartment rootless `jellyfin` (`qm-jellyfin`) | `https://jellyfin.familynet.fyi` |
+| AdGuard Home | compartment rootless `adguard` (`qm-adguard`) | `https://adguard.familynet.fyi` · DNS `192.168.1.111:53` |
+
+Regola: sull'host solo servizi di sistema (Cockpit, quadletman, Tailscale, Samba). Ogni altro servizio = container Podman rootless in un compartment quadletman. Nessun container rootful (`/etc/containers/systemd/` vuota).
+
+Rete: `192.168.1.111` statico su `eno1`, gateway/DNS router `192.168.1.1`.
+
+### 0.1 Schema di rete
+
+```text
+                    Cloudflare DNS (pubblico)              Tailscale (tailnet burro-tarpon.ts.net)
+                    *.familynet.fyi  A  192.168.1.111      route 192.168.1.111/32 via intel-nuc
+                    _acme-challenge  TXT (solo Caddy)      svc:cockpit · svc:quadletman (VIP propri)
+                               │                                        │
+     ┌─────────────────────────┴───────────┐        ┌───────────────────┴────────────────────┐
+     │ CASA (LAN 192.168.1.0/24)           │        │ FUORI CASA (Tailscale attivo)          │
+     │ client → 192.168.1.111 diretto      │        │ client → tunnel WireGuard → intel-nuc  │
+     └─────────────────────────┬───────────┘        └───────────────────┬────────────────────┘
+                               └──────────────────┬─────────────────────┘
+                                                  ▼
+ ┌──────────────────────── NUC  192.168.1.111 (eno1) · 100.65.136.68 (tailscale0) ────────────────────────┐
+ │ firewalld FedoraServer: 22 ssh · 53 dns · 80 http · 443 https/http3 · 137-139,445 samba                │
+ │                                                                                                         │
+ │ :80/:443  Caddy (qm-caddy, Network=host, cert *.familynet.fyi)                                          │
+ │    ├─ jellyfin.familynet.fyi ──► 127.0.0.1:8096 ─pasta─► Jellyfin   (qm-jellyfin)                       │
+ │    ├─ adguard.familynet.fyi  ──► 127.0.0.1:3000 ─pasta─► AdGuard UI (qm-adguard)                        │
+ │    ├─ cockpit.familynet.fyi  ──► https://127.0.0.1:9090 ─► Cockpit (host)                               │
+ │    └─ altri nomi             ──► connessione chiusa                                                     │
+ │                                                                                                         │
+ │ Tailscale Services (indipendenti da Caddy, solo tailnet)                                                │
+ │    ├─ https://cockpit.burro-tarpon.ts.net    ──► https://127.0.0.1:9090  Cockpit                        │
+ │    └─ https://quadletman.burro-tarpon.ts.net ──► http://127.0.0.1:8080   quadletman                     │
+ │                                                                                                         │
+ │ 192.168.1.111:53 tcp/udp ─pasta─► AdGuard DNS (opt-in)                                                  │
+ │ :445  Samba  smb://smb.familynet.fyi/media                                                              │
+ │ :22   OpenSSH (solo chiave)  LAN · subnet route · IP Tailscale (solo admin, policy 2.1)                 │
+ └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Indirizzo | Da casa senza Tailscale | Da fuori con Tailscale |
+|---|---|---|
+| `https://jellyfin.familynet.fyi` | ✅ | ✅ (subnet route) |
+| `https://adguard.familynet.fyi` | ✅ | ✅ (subnet route) |
+| `https://cockpit.familynet.fyi` | ✅ | ✅ (subnet route) |
+| `smb://smb.familynet.fyi/media` | ✅ | ✅ (subnet route) |
+| DNS AdGuard `192.168.1.111` | ✅ | ✅ (subnet route) |
+| `https://cockpit.burro-tarpon.ts.net` | ❌ (serve Tailscale) | ✅ |
+| `https://quadletman.burro-tarpon.ts.net` | ❌ (serve Tailscale) | ✅ |
+| `ssh fedora-srv` (192.168.1.111) | ✅ | ✅ (subnet route) |
+| `ssh michaela@intel-nuc` (`100.65.136.68`) | ❌ | ✅ (solo admin) |
+
+---
+
+## 1. Host
+
+### 1.1 Disco cifrato con sblocco TPM
+`/etc/crypttab`:
+```text
+luks-94506fd1-... UUID=94506fd1-... none discard,x-initrd.attach,tpm2-device=auto,tpm2-pcrs=7
+```
+Backup header LUKS: `IntelNUCLurkBackup/luks-header-nvme0n1p3.img` (custodire offline).
+
+### 1.2 SSH
+`/etc/ssh/sshd_config.d/`: `PubkeyAuthentication yes`, `PasswordAuthentication no`, `PermitRootLogin no`.
+
+Client (`~/.ssh/config`):
+```text
+Host fedora-srv
+    HostName 192.168.1.111
+    User michaela
+    IdentityFile ~/.ssh/id_ed25519_nuc_server
+    IdentitiesOnly yes
+```
+
+### 1.3 sysctl
+`/etc/sysctl.d/99-rootless-ports.conf` — container rootless possono usare porte ≥ 53 (DNS 53, Caddy 80/443); AdGuard può fare bind su `192.168.1.111` anche se l'IP non è ancora attivo al boot:
+```ini
+net.ipv4.ip_unprivileged_port_start=53
+net.ipv4.ip_nonlocal_bind=1
+```
+`/etc/sysctl.d/99-tailscale.conf` — necessario per il subnet router:
+```ini
+net.ipv4.ip_forward=1
+net.ipv6.conf.all.forwarding=1
+```
+Applicare: `sudo sysctl --system`
+
+Nota: con `ip_unprivileged_port_start=53` qualsiasi utente locale può aprire porte 53–1023 (compromesso per Caddy/AdGuard rootless, vedi S14).
+
+### 1.4 Firewall (zona `FedoraServer`, interfaccia `eno1`)
+```bash
+sudo firewall-cmd --permanent --zone=FedoraServer --add-service={http,https,http3,dns,samba,ssh}
+sudo firewall-cmd --permanent --zone=FedoraServer --remove-service=cockpit   # Cockpit solo via Caddy / Tailscale Service (127.0.0.1)
+sudo firewall-cmd --reload
+sudo firewall-cmd --zone=FedoraServer --list-services
+```
+Il servizio `samba` apre 137–139 (NetBIOS) e 445.
+`tailscale0` non ha una zona esplicita e ricade nella zona di default `FedoraServer` (stesse porte di `eno1`, vedi S19).
+
+### 1.5 DNS dell'host
+`systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`). Non va disabilitato: AdGuard ascolta solo su `192.168.1.111:53`, quindi non c'è conflitto.
+
+### 1.6 Software host aggiuntivo
+* Repository `rpmfusion-nonfree` attivo; pacchetti `intel-media-driver`, `libva-utils` (driver VA-API Intel, non usati da Jellyfin che ha i propri nell'immagine — vedi S12).
+* Servizi abilitati non usati: `nmb`, `bluetooth`, `ModemManager` (vedi S10, S11).
+
+---
+
+## 2. Tailscale
+
+```bash
+sudo dnf install -y tailscale
+sudo systemctl enable --now tailscaled
+sudo tailscale up --hostname=intel-nuc
+sudo tailscale set --ssh=false --accept-risk=lose-ssh      # Tailscale SSH disattivato: la porta 22 resta a sshd (chiave), filtrata dalla policy
+sudo tailscale set --advertise-routes=192.168.1.111/32  # subnet router solo verso il NUC (non tutta la LAN)
+```
+Nella console admin Tailscale → Machines → `intel-nuc` → *Edit route settings* → approvare `192.168.1.111/32` (opzionale: *Disable key expiry*).
+
+Client:
+* Linux: `sudo tailscale set --accept-routes` — nota: anche in casa il traffico verso `192.168.1.111` passa da `tailscale0` (route in table 52), quindi cifrato via WireGuard sulla LAN (accettato, network_findings N5).
+* Windows/macOS/iOS/Android: route accettate di default.
+* In casa, con Tailscale spento (`tailscale down`) o `--accept-routes=false`, il traffico verso il NUC va direttamente in LAN (accettato anche con Tailscale acceso: costo minimo).
+
+### 2.1 Tag del server e policy
+Access controls (console Tailscale):
+```json
+"tagOwners": { "tag:server": ["autogroup:admin"] },
+"grants": [
+  // Admin: tutto, compresi i Tailscale Services
+  {"src": ["autogroup:admin"], "dst": ["*"], "ip": ["*"]},
+  {"src": ["autogroup:admin"], "dst": ["svc:quadletman", "svc:cockpit"], "ip": ["tcp:443"]},
+  // Membri: tra i propri dispositivi
+  {"src": ["autogroup:member"], "dst": ["autogroup:self"], "ip": ["*"]},
+  // Membri: servizi del NUC, senza SSH né quadletman
+  {"src": ["autogroup:member"], "dst": ["tag:server", "192.168.1.111/32"], "ip": ["tcp:80", "tcp:443", "udp:443", "tcp:445"]},
+  {"src": ["autogroup:member"], "dst": ["svc:cockpit"], "ip": ["tcp:443"]}
+],
+```
+* SSH e quadletman solo per gli admin; nessun altro deve avere ruolo *Admin*. Cockpit via Caddy (`cockpit.familynet.fyi`) resta raggiungibile da tutti i membri (stessa porta 443 di Jellyfin), con login.
+Machines → `intel-nuc` → *Edit ACL tags* → `tag:server`.
+* Nodo taggato: chiave senza scadenza, non più "di proprietà" dell'utente.
+* Tailscale SSH disattivato: SSH sull'IP Tailscale va a `sshd` (solo chiave) ed è consentito dalla policy solo agli admin.
+* Route `192.168.1.111/32`: approvata nella console (dopo il tag ricontrollare in *Edit route settings*).
+
+### 2.2 Tailscale Services (accesso indipendente da Caddy)
+Console → *Services* → *Define a Service*: `cockpit` e `quadletman`, endpoint `tcp:443`.
+```bash
+sudo tailscale serve --service=svc:cockpit    --https=443 https+insecure://127.0.0.1:9090
+sudo tailscale serve --service=svc:quadletman --https=443 http://127.0.0.1:8080
+sudo tailscale serve status
+```
+Console → *Services* → `cockpit` / `quadletman` → approvare `intel-nuc` come host.
+
+| URL | Destinazione |
+|---|---|
+| `https://cockpit.burro-tarpon.ts.net` | Cockpit (`127.0.0.1:9090`, TLS) |
+| `https://quadletman.burro-tarpon.ts.net` | quadletman (`127.0.0.1:8080`) |
+
+Ogni Service ha un proprio IP Tailscale (VIP): nessun conflitto con Caddy sulla 443 dell'host.
+
+---
+
+## 3. Nomi e HTTPS (dominio `familynet.fyi`)
+
+Record DNS su Cloudflare (proxy **disattivato**, nuvola grigia):
+
+| Tipo | Nome | Valore |
+|---|---|---|
+| A | `*` | `192.168.1.111` |
+
+* In casa: il nome risolve a `192.168.1.111` → raggiunto direttamente, senza Tailscale.
+* Fuori casa: stesso nome → `192.168.1.111` instradato via Tailscale (subnet router).
+* Nessuna voce in `/etc/hosts` sui client.
+* Se in LAN il nome non risolve: nel router disattivare/derogare la "DNS rebind protection" per `familynet.fyi`.
+
+> ⚠️ **Attenzione — subnet `192.168.1.0/24`.** È la rete privata più diffusa (router domestici, hotel, hotspot). La route `/32` vince sulle reti esterne `192.168.1.0/24`, ma se la rete su cui ti trovi fuori casa ha un proprio dispositivo su `192.168.1.111`: `*.familynet.fyi`, Samba e AdGuard non sono raggiungibili. Workaround immediato: usare gli indirizzi Tailscale (`https://cockpit.burro-tarpon.ts.net`, `https://quadletman.burro-tarpon.ts.net`, terminale Cockpit). Soluzione pianificata: route `/32` e nuova subnet di casa → [network_findings.md](network_findings.md) N1–N2.
+
+> ℹ️ **IP privato nel DNS pubblico.** Il record `*` → `192.168.1.111` è pubblico (rivela solo la subnet di casa; accettato). Router o reti ospiti con *DNS rebind protection* possono scartare la risposta: `*.familynet.fyi` non risolve → aggiungere un'eccezione per `familynet.fyi` su quel router, oppure usare gli indirizzi `*.burro-tarpon.ts.net`. Il router di casa attuale non lo blocca.
+
+Certificato: un unico wildcard `*.familynet.fyi` Let's Encrypt, ottenuto e rinnovato da Caddy con challenge DNS-01 via API Cloudflare (nessuna porta esposta su Internet).
+
+Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Token → Custom token*
+* Permessi: `Zone → DNS → Edit`, `Zone → Zone → Read`
+* Zone Resources: `Include → Specific zone → familynet.fyi`
+* IP filtering e TTL: vuoti
+
+---
+
+## 4. quadletman
+
+* Pacchetto: `quadletman-0.5.5-0.beta.1.fc42` dal repository `/etc/yum.repos.d/quadletman.repo` (canale **unstable**, `gpgcheck=1`), aggiornato da `dnf5-automatic` (vedi S5).
+* Servizio `quadletman.service`, utente `quadletman`; regole sudo in `/etc/sudoers.d/quadletman` (escalation a root con la password dell'utente che fa login nella web UI).
+* Database (fonte di verità dei compartment): `/var/lib/quadletman/quadletman.db`. Le unità in `~qm-*/.config/containers/systemd/` sono generate da quadletman: **modificare i container solo da quadletman**, non a mano.
+* `/etc/quadletman/quadletman.env`:
+  ```ini
+  QUADLETMAN_HOST=127.0.0.1
+  ```
+  (solo loopback; esposto via Tailscale Service `quadletman` in HTTPS → cookie sicuri di default)
+```bash
+sudo systemctl enable --now quadletman
+```
+
+Ogni compartment = utente Linux dedicato `qm-<nome>` con linger attivo; container rootless con rete `pasta`, tranne Caddy (`host`). `pasta` preserva l'IP sorgente dei client sulle porte pubblicate.
+
+Comandi utili su un compartment (es. `jellyfin`):
+```bash
+U=qm-jellyfin; ID=$(id -u $U)
+alias qmu='sudo -u $U XDG_RUNTIME_DIR=/run/user/$ID DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$ID/bus'
+cd / && qmu systemctl --user status jellyfin.service
+cd / && qmu podman ps
+cd / && qmu podman logs -f jellyfin-jellyfin
+```
+
+---
+
+## 5. Compartment `caddy` (reverse proxy)
+
+Unità generata (`/home/qm-caddy/.config/containers/systemd/caddy.container`):
+```ini
+[Container]
+Image=localhost/caddy-cloudflare:latest
+ContainerName=caddy-caddy
+Network=host
+Volume=/var/lib/quadletman/volumes/caddy/proxy-conf:/etc/caddy:Z
+Volume=caddy-data.volume:/data:Z
+Volume=caddy-config.volume:/config:Z
+Secret=cloudflare_api_token
+[Service]
+Restart=always
+```
+* `Network=host`: Caddy ascolta direttamente su 80/443 dell'host e raggiunge tutti i servizi su `127.0.0.1:<porta>` (compresi quadletman e Cockpit, vedi S21).
+* `proxy-conf`: volume quadletman a cartella (non Podman-managed) → modificabile da quadletman (*Files*). Contiene il `Caddyfile`.
+* `caddy-data`: certificati e chiavi ACME (non cancellare).
+
+### 5.1 Immagine con plugin Cloudflare
+`/home/qm-caddy/build/Containerfile`:
+```dockerfile
+FROM docker.io/library/caddy:builder AS builder
+RUN xcaddy build --with github.com/caddy-dns/cloudflare
+
+FROM docker.io/library/caddy:latest
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+```
+Il `Containerfile` sta nella home di `qm-caddy`, fuori dai volumi: **non** è modificabile da quadletman (solo terminale: `sudo vi /home/qm-caddy/build/Containerfile`).
+
+Immagine costruita in locale perché i plugin Caddy vanno compilati nel binario (l'immagine ufficiale non ha provider DNS); usa solo immagini ufficiali `caddy` + sorgente del plugin.
+
+Rebuild automatico mensile (vedi 10). Rebuild manuale:
+```bash
+cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user start caddy-rebuild.service
+```
+
+### 5.2 Token Cloudflare (secret quadletman)
+Secret Podman `cloudflare_api_token` nel compartment `caddy` (quadletman → caddy → Secrets), montato nel container come file `/run/secrets/cloudflare_api_token` e letto dal Caddyfile con `{file./run/secrets/cloudflare_api_token}`. Non compare in `podman inspect`.
+
+Creazione / rotazione del token (il valore non deve contenere spazi o a capo):
+```bash
+cd / && read -rs -p "Token: " T; echo
+printf %s "$T" | sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 podman secret create --replace cloudflare_api_token -
+unset T
+sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user restart caddy.service
+```
+Verifica lunghezza (token Cloudflare = 53 caratteri, nessun `\n`):
+```bash
+cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 podman exec caddy-caddy wc -c /run/secrets/cloudflare_api_token
+```
+> ⚠️ Se il token è malformato Caddy lo scrive in chiaro nel journal: in quel caso fare *Roll* del token su Cloudflare.
+
+### 5.3 Caddyfile
+quadletman → compartment `caddy` → *Volumes* → `proxy-conf` → *Files* → `Caddyfile`
+(su disco: `/var/lib/quadletman/volumes/caddy/proxy-conf/Caddyfile`)
+```text
+{
+	admin off
+	acme_dns cloudflare {file./run/secrets/cloudflare_api_token}
+}
+
+*.familynet.fyi {
+	encode
+
+	@jellyfin host jellyfin.familynet.fyi
+	handle @jellyfin {
+		reverse_proxy 127.0.0.1:8096
+	}
+
+	@adguard host adguard.familynet.fyi
+	handle @adguard {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	@cockpit host cockpit.familynet.fyi
+	handle @cockpit {
+		reverse_proxy https://127.0.0.1:9090 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	handle {
+		abort
+	}
+}
+```
+* `admin off`: nessuna API di amministrazione su `localhost:2019`; dopo ogni modifica si riavvia il servizio.
+* HTTP (porta 80) viene rediretto automaticamente su HTTPS.
+
+Modifica e applicazione (quadletman):
+1. Compartment `caddy` → *Volumes* → `proxy-conf` → *Files* → `Caddyfile` → modificare → *Save*.
+2. Container `caddy` → *Terminal* → `caddy validate --config /etc/caddy/Caddyfile` → deve rispondere `Valid configuration`.
+3. Container `caddy` → *Restart*.
+4. Container `caddy` → *Logs*: nessun `"level":"error"`.
+
+### 5.4 Aggiungere un nuovo servizio (tutto da quadletman)
+Esempio: `photos.familynet.fyi`, porta host `<PORTA>`.
+Porte host già usate: 22, 53, 80, 137–139, 443, 445, 3000, 5355, 8080, 8096, 9090, 41641/udp (Tailscale).
+
+1. **Compartment** — quadletman → *New* compartment (es. `immich`) → container:
+   * Ports: `127.0.0.1:<PORTA>:<PORTA_CONTAINER>` (solo loopback)
+   * Auto update: `registry`
+   * Media condivisi: bind `/srv/media` **senza** `:z`/`:Z` + *Security label disable*
+   * Avviare; verifica: `curl -I http://127.0.0.1:<PORTA>`
+2. **Caddyfile** — quadletman → compartment `caddy` → *Volumes* → `proxy-conf` → *Files* → `Caddyfile`; aggiungere dentro `*.familynet.fyi { ... }`, prima di `handle { abort }`:
+   ```text
+   @photos host photos.familynet.fyi
+   handle @photos {
+   	reverse_proxy 127.0.0.1:<PORTA>
+   }
+   ```
+3. **Validazione** — terminale del container `caddy` in quadletman (deve rispondere `Valid configuration`):
+   ```bash
+   caddy validate --config /etc/caddy/Caddyfile
+   ```
+4. **Restart** del container `caddy` da quadletman.
+5. Aprire `https://photos.familynet.fyi`: nessuna modifica a DNS, certificati o Tailscale (coperti dal wildcard).
+6. **Auto-update** (una tantum, terminale Cockpit):
+   ```bash
+   U=qm-immich; ID=$(id -u $U); cd / && sudo -u $U XDG_RUNTIME_DIR=/run/user/$ID DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$ID/bus systemctl --user enable --now podman-auto-update.timer
+   ```
+* Nell'app impostare, se richiesti, URL pubblico `https://<nome>.familynet.fyi` e trusted proxy `127.0.0.1`.
+* Caddyfile errato → Caddy non parte → tutti i `*.familynet.fyi` giù; quadletman e Cockpit restano raggiungibili su `*.burro-tarpon.ts.net` per correggere.
+
+---
+
+## 6. Compartment `jellyfin`
+
+Unità generata (`/home/qm-jellyfin/.config/containers/systemd/jellyfin.container`):
+```ini
+[Container]
+Image=docker.io/jellyfin/jellyfin:latest
+ContainerName=jellyfin-jellyfin
+Network=pasta
+PublishPort=127.0.0.1:8096:8096
+Volume=jellyfin-config.volume:/config:Z
+Volume=jellyfin-cache.volume:/cache:Z
+Volume=/srv/media:/media
+AddDevice=/dev/dri/renderD128
+SecurityLabelDisable=true
+AutoUpdate=registry
+[Service]
+Restart=always
+```
+* `/srv/media` montato **senza** `:z`/`:Z` + `SecurityLabelDisable=true`: mantiene l'etichetta SELinux `samba_share_t` (condivisa con Samba).
+
+**Nota SELinux (Jellyfin ↔ Samba)**
+* `/srv/media` ha etichetta persistente `samba_share_t` (`semanage fcontext`, sez. 9): serve a Samba.
+* Jellyfin monta `/srv/media` senza `:z`/`:Z` → Podman non rietichetta la cartella.
+* `SecurityLabelDisable=true` → Jellyfin gira come `spc_t` (non confinato da SELinux) e può leggere `samba_share_t`. Verifica: `ps -eZ | grep jellyfin`.
+* Confinamento residuo: container **rootless** (utente `qm-jellyfin`), accesso solo ai propri volumi e ai file leggibili da tutti.
+* Boolean `virt_use_samba`: **off**, non pertinente (riguarda share CIFS montate da altri host, es. NAS) e non permette di togliere `SecurityLabelDisable`.
+* Alternativa scartata: etichetta `container_file_t` + `:z` + `samba_export_all_rw` → allenta SELinux su Samba (servizio esposto in LAN).
+* Hardening consigliato: bind `/srv/media` → `/media` in **sola lettura** (`ro`) da quadletman, con Jellyfin → Libraries: *Save artwork into media folders* e *NFO saver* disattivati.
+* `AddDevice=/dev/dri/renderD128`: GPU Intel per transcodifica hardware. In Jellyfin → Dashboard → Playback → Transcoding: *Intel QuickSync (QSV)*, device `/dev/dri/renderD128`.
+* Dati: volumi `jellyfin-config` / `jellyfin-cache` in `/home/qm-jellyfin/.local/share/containers/storage/volumes/`.
+
+---
+
+## 7. Compartment `adguard` (DNS opzionale)
+
+Unità generata (`/home/qm-adguard/.config/containers/systemd/ad-guard-home.container`):
+```ini
+[Container]
+Image=docker.io/adguard/adguardhome:latest
+ContainerName=adguard-ad-guard-home
+Network=pasta
+PublishPort=192.168.1.111:53:53/tcp
+PublishPort=192.168.1.111:53:53/udp
+PublishPort=127.0.0.1:3000:3000/tcp
+Volume=adguard-adguardhome-work.volume:/opt/adguardhome/work:Z
+Volume=adguard-adguardhome-conf.volume:/opt/adguardhome/conf:Z
+AutoUpdate=registry
+[Service]
+Restart=always
+```
+* DNS **opt-in**: il router continua a distribuire il proprio DNS; solo i dispositivi configurati a mano usano `192.168.1.111`. Se il NUC è spento, gli altri dispositivi non perdono Internet.
+* Da remoto il DNS `192.168.1.111` è raggiungibile tramite il subnet router.
+
+Configurazione iniziale (fatta il 2026-12-20): wizard su `https://adguard.familynet.fyi`
+* Admin web interface: *All interfaces*, porta **3000**
+* DNS server: *All interfaces*, porta **53**
+* Creare utente amministratore.
+* Pagina *Set up your devices*: solo istruzioni, **non** configurare il router (ADR-001).
+* A fine wizard il browser va su `http://adguard.familynet.fyi:3000` (irraggiungibile, normale): riaprire `https://adguard.familynet.fyi` e fare login.
+
+Uso sul dispositivo: impostare DNS manuale `192.168.1.111` (con un secondario es. `1.1.1.1` se si vuole resilienza a NUC spento).
+
+---
+
+## 8. Cockpit
+
+```bash
+sudo dnf install -y cockpit cockpit-podman
+sudo systemctl enable --now cockpit.socket
+```
+`/etc/cockpit/cockpit.conf`:
+```ini
+[WebService]
+Origins = https://cockpit.familynet.fyi wss://cockpit.familynet.fyi https://cockpit.burro-tarpon.ts.net wss://cockpit.burro-tarpon.ts.net
+ProtocolHeader = X-Forwarded-Proto
+```
+```bash
+sudo systemctl restart cockpit.socket
+```
+* Solo TLS: Caddy e Tailscale Serve si collegano in HTTPS a `127.0.0.1:9090`.
+* Container rootless dei compartment non sono nella vista *System* di cockpit-podman: gestirli da quadletman.
+
+---
+
+## 9. Samba (`/srv/media`)
+
+```bash
+sudo dnf install -y samba samba-client policycoreutils-python-utils
+sudo systemctl enable --now smb nmb
+
+sudo groupadd -f media
+sudo useradd -M -s /sbin/nologin andrea          # utente solo-Samba
+sudo usermod -aG media michaela
+sudo usermod -aG media andrea
+sudo smbpasswd -a michaela
+sudo smbpasswd -a andrea
+
+sudo mkdir -p /srv/media
+sudo chown -R michaela:media /srv/media
+sudo chmod -R 2775 /srv/media                     # setgid: i nuovi file ereditano il gruppo media
+
+sudo semanage fcontext -a -t samba_share_t "/srv/media(/.*)?"
+sudo restorecon -RFv /srv/media
+```
+`/etc/samba/smb.conf` (unica share; niente home, stampanti, usershare, accesso anonimo):
+```ini
+[global]
+	workgroup = SAMBA
+	security = user
+	passdb backend = tdbsam
+
+	# No anonymous access: no guest, no anonymous share listing
+	map to guest = never
+	restrict anonymous = 2
+
+	# SMB2+ only
+	server min protocol = SMB2_10
+
+	# No printing
+	load printers = no
+	printing = bsd
+	printcap name = /dev/null
+	disable spoolss = yes
+
+[media]
+	path = /srv/media
+	valid users = @media
+	browseable = yes
+	read only = no
+	force group = media
+	create mask = 0664
+	directory mask = 2775
+```
+```bash
+sudo testparm -s && sudo systemctl restart smb nmb
+smbclient -L //smb.familynet.fyi -N                    # atteso: NT_STATUS_ACCESS_DENIED
+smbclient -L //smb.familynet.fyi -U michaela           # atteso: elenco con "media"
+```
+Client (nome coperto dal record wildcard `*` → `192.168.1.111`, nessuna configurazione Samba aggiuntiva; da remoto via subnet router):
+* Linux/macOS: `smb://smb.familynet.fyi/media`
+* Windows: `\\smb.familynet.fyi\media`
+* Per IP: `smb://192.168.1.111/media`
+```bash
+sudo mount -t cifs //smb.familynet.fyi/media ~/Applications/samba -o rw,username=michaela,uid=$(id -u),gid=$(id -g)
+```
+
+---
+
+## 10. Aggiornamenti automatici
+
+| Cosa | Meccanismo | Quando |
+|---|---|---|
+| Pacchetti Fedora | `dnf5-automatic.timer` (sistema) | ogni giorno 06:00 (+0–60 min, o al boot se il NUC era spento); reboot solo se necessario (+5 min) |
+| Tailscale | auto-update integrato | al rilascio |
+| Jellyfin, AdGuard | `podman-auto-update.timer` (utenti `qm-jellyfin`, `qm-adguard`) | ogni giorno ~00:00; rollback automatico se il nuovo container non parte; immagini vecchie rimosse (`podman image prune`, incluso nell'unità di sistema) |
+| Caddy | `caddy-rebuild.timer` (utente `qm-caddy`) | il 1° del mese 04:30 (+0–60 min); riavvio solo se l'immagine cambia |
+
+**Pacchetti Fedora** — `/etc/dnf/automatic.conf` (sovrascrive `/usr/share/dnf5/dnf5-plugins/automatic.conf`):
+```ini
+[commands]
+apply_updates = yes
+download_updates = yes
+upgrade_type = default
+reboot = when-needed
+reboot_command = "shutdown -r +5 'Rebooting after applying package updates'"
+
+[emitters]
+emit_via = stdio
+```
+```bash
+sudo systemctl enable --now dnf5-automatic.timer
+journalctl -u dnf5-automatic -n 30          # esito ultimo run
+```
+Reboot non presidiato sicuro: disco sbloccato da TPM, tutti i servizi/compartment ripartono da soli.
+
+**Jellyfin / AdGuard** (richiede `AutoUpdate=registry` nel container, impostato da quadletman):
+```bash
+cd / && sudo -u qm-jellyfin XDG_RUNTIME_DIR=/run/user/984 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/984/bus systemctl --user enable --now podman-auto-update.timer
+cd / && sudo -u qm-adguard  XDG_RUNTIME_DIR=/run/user/986 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/986/bus systemctl --user enable --now podman-auto-update.timer
+# verifica senza aggiornare
+cd / && sudo -u qm-jellyfin XDG_RUNTIME_DIR=/run/user/984 podman auto-update --dry-run
+```
+
+**Caddy** — `/home/qm-caddy/build/rebuild.sh`:
+```sh
+#!/bin/sh
+set -eu
+IMG=localhost/caddy-cloudflare:latest
+old=$(podman image inspect -f '{{.Id}}' "$IMG" 2>/dev/null || true)
+podman build --pull=newer -t "$IMG" "$HOME/build"
+new=$(podman image inspect -f '{{.Id}}' "$IMG")
+if [ "$old" != "$new" ]; then
+    systemctl --user restart caddy.service
+    echo "Caddy image updated: ${old#sha256:} -> ${new#sha256:}"
+else
+    echo "Caddy image unchanged"
+fi
+podman image prune -f
+```
+`/home/qm-caddy/.config/systemd/user/caddy-rebuild.service`:
+```ini
+[Unit]
+Description=Rebuild Caddy image (Cloudflare DNS plugin) and restart if changed
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh %h/build/rebuild.sh
+TimeoutStartSec=30min
+```
+`/home/qm-caddy/.config/systemd/user/caddy-rebuild.timer`:
+```ini
+[Unit]
+Description=Monthly Caddy image rebuild
+
+[Timer]
+OnCalendar=*-*-01 04:30
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+```bash
+cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user daemon-reload
+cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user enable --now caddy-rebuild.timer
+```
+(La build usa ~3,5 GB di RAM per qualche minuto.)
+
+**Stato di tutti i timer:**
+```bash
+systemctl list-timers dnf5-automatic.timer
+for u in qm-caddy qm-jellyfin qm-adguard; do id=$(id -u $u); cd / && sudo -u $u XDG_RUNTIME_DIR=/run/user/$id DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$id/bus systemctl --user list-timers --no-pager; done
+```
+
+---
+
+## 11. Verifiche rapide
+
+```bash
+sudo ss -tulpnH | grep -E ':(53|80|443|3000|8080|8096|9090) '
+curl -sI https://jellyfin.familynet.fyi | head -1
+dig +short jellyfin.familynet.fyi                 # → 192.168.1.111
+dig +short @192.168.1.111 fedoraproject.org       # AdGuard
+sudo tailscale serve status
+tailscale status
+curl -sI https://cockpit.burro-tarpon.ts.net | head -1
+curl -sI https://quadletman.burro-tarpon.ts.net | head -1
+```
+
+---
+
+## 12. Backup (restic → Cloudflare R2)
+
+Decisione: [ADR-003](adr/ADR-003-backup-restic-r2.md). Unico strumento nativo aggiunto; nessun processo residente.
+
+```bash
+sudo dnf install -y restic
+```
+
+Cloudflare: R2 → *Create bucket* `familynet-backup` · R2 → *Manage API tokens* → *Create API token*: **Object Read & Write**, *Apply to specific buckets only* → `familynet-backup`, TTL *Forever* (non usare la pagina generale *API Tokens*: non dà chiavi S3 e non limita al bucket).
+
+File (tutti `root`, `0600`/`0700`):
+
+| File | Contenuto |
+|---|---|
+| `/etc/restic/password` | password del repository (generata con `openssl rand -base64 33`), copia nel password manager |
+| `/etc/restic/r2.env` | `RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/familynet-backup`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION=auto` |
+| `/etc/restic/include.txt` | `/etc` · `/usr/local` · `/var/lib/quadletman` · `/var/backups/homelab-db` · `/home/qm-*` · `/home/michaela/.ssh` · `/var/lib/samba/private` |
+| `/etc/restic/exclude.txt` | immagini/storage container (`overlay*`, `libpod`, `db.sql`), `.cache`, `jellyfin-cache`, log Jellyfin, DB SQLite live (sostituiti dalle copie) |
+| `/usr/local/sbin/homelab-backup` | copia SQLite coerente di `quadletman.db` e `jellyfin.db` in `/var/backups/homelab-db` → `restic backup` → `forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune` → la domenica `check --read-data-subset=10%` |
+| `/etc/systemd/system/homelab-backup.{service,timer}` | ogni giorno 03:30 (+0–15 min), `Persistent=true` (se il NUC era spento parte al boot), `Nice=19`, I/O idle |
+
+```bash
+sudo restic init                                   # una volta (con le variabili di r2.env e RESTIC_PASSWORD_FILE)
+sudo systemctl enable --now homelab-backup.timer
+```
+
+Uso (come root, con le variabili caricate):
+```bash
+sudo -i
+set -a; . /etc/restic/r2.env; set +a; export RESTIC_PASSWORD_FILE=/etc/restic/password
+systemctl start homelab-backup.service             # backup manuale
+restic snapshots                                   # elenco snapshot
+restic restore latest --target /var/tmp/r --include /etc/samba/smb.conf   # ripristino di un file
+```
+
+Ripristino completo su NUC nuovo (sintesi): Fedora + quadletman + restic → `restic restore latest --target /` dei percorsi necessari → copiare `/var/backups/homelab-db/quadletman.db` in `/var/lib/quadletman/` e `jellyfin.db` nel volume `jellyfin-config/_data/data/` → resync dei compartment da quadletman.
+
+Verifica (2026-12-20): primo backup 130 MB (104 MB in R2), `check` senza errori, ripristino di prova OK (`smb.conf` identico, `quadletman.db` e `jellyfin.db` integri, secret Caddy presenti). Esecuzione: 7 s, 3,3 s CPU, 85 MB RAM di picco.
