@@ -1,12 +1,24 @@
-# ADR-002 — Accesso remoto: subnet route `/32` e restrizioni Tailscale minime
+# ADR-002 — Topologia di rete e accesso remoto
 
-* **Stato:** accettata (applicata 2026-12-20)
+* **Stato:** accettata (applicata 2026-12-20) · modificata 2026-12-21: contesto completato (idea iniziale, topologia finale), nessun cambio di decisione
 * **Data:** 2026-12-20
-* **Correlati:** [runbook 2](../runbook_home_lab.md) · [network_findings.md](../network_findings.md) · [ADR-001](ADR-001-dns-record-pubblico.md)
+* **Correlati:** [runbook 0.1, 2](../runbook_home_lab.md) · [network_findings.md](../network_findings.md) · [ADR-001](ADR-001-dns-record-pubblico.md) (DNS) · [ADR-004](ADR-004-accesso-interfacce-amministrazione.md) (interfacce di amministrazione)
+
+Questo ADR descrive il quadro complessivo della rete; ADR-001 e ADR-004 approfondiscono DNS e interfacce di amministrazione.
+
+## Idea iniziale
+
+Tutti i servizi sotto `familynet.fyi`, con lo stesso nome ovunque:
+* in casa: accesso diretto in LAN;
+* fuori casa: accesso tramite Tailscale, con i nomi risolti verso l'IP Tailscale del NUC.
+
+Non adottata così com'era:
+* per far risolvere `familynet.fyi` in modo diverso ai dispositivi Tailscale serviva **AdGuard come resolver + split DNS Tailscale**: componente in più, da evitare (ADR-001);
+* **quadletman dietro Caddy** ha il problema uovo-gallina: quadletman gestisce Caddy, quindi un errore di Caddy renderebbe irraggiungibile lo strumento per correggerlo (ADR-004).
 
 ## Contesto
 
-Da fuori casa i dispositivi Tailscale raggiungono `*.familynet.fyi` (→ `192.168.1.111`, ADR-001) tramite il NUC come subnet router. La route annunciata era `192.168.1.0/24`. Problemi segnalati dalla revisione di rete (2026-12-19):
+Topologia adottata come base: record pubblico `*.familynet.fyi` → `192.168.1.111` (ADR-001); da fuori casa i dispositivi Tailscale arrivano a quell'IP tramite il NUC come subnet router. La route annunciata era `192.168.1.0/24`. Problemi segnalati dalla revisione di rete (2026-12-19):
 * ogni dispositivo della tailnet raggiungeva **tutta** la LAN di casa (router, stampanti, TV, IoT);
 * conflitto con reti esterne che usano `192.168.1.x` (hotel, amici, hotspot): la rete locale vince e i servizi non si caricano;
 * policy Tailscale di default: ogni membro della tailnet raggiunge tutto, compresi SSH e le interfacce di amministrazione.
@@ -32,6 +44,23 @@ Dispositivi Tailscale chiedono `familynet.fyi` a un resolver sul NUC che rispond
 * quadletman gestisce i compartment, Caddy compreso: se fosse pubblicato solo tramite Caddy, un errore di Caddy renderebbe irraggiungibile proprio lo strumento per correggerlo (**problema uovo-gallina**).
 
 ## Decisione
+
+Topologia finale:
+
+```
+                    Cloudflare DNS pubblico: *.familynet.fyi A 192.168.1.111
+   CASA (LAN)                                      FUORI CASA (Tailscale)
+   dispositivo ──► 192.168.1.111:443               dispositivo ──► tunnel ──► intel-nuc
+                     (diretto)                       route 192.168.1.111/32 ──► 192.168.1.111:443
+                         │                                                   │
+                         └──────────────► Caddy ◄────────────────────────────┘
+                                  jellyfin · adguard · cockpit · smb (445) · futuri
+
+   Solo Tailscale (indipendenti da Caddy):
+     quadletman.burro-tarpon.ts.net  → solo admin   (unica eccezione: uovo-gallina)
+     cockpit.burro-tarpon.ts.net     → riserva
+   SSH: LAN · route /32 · IP Tailscale (solo admin)
+```
 
 1. **Opzione A**: subnet route `192.168.1.111/32`. Scartate B e C per evitare complessità.
 2. **Cambio della subnet di casa** in un secondo momento (network_findings N2) per eliminare il conflitto residuo.

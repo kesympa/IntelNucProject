@@ -2,7 +2,7 @@
 
 * **Stato:** accettata
 * **Data:** 2026-12-20
-* **Correlati:** [runbook 3](../runbook_home_lab.md) · [network_findings.md](../network_findings.md) · [ADR-002](ADR-002-accesso-remoto-route-32.md)
+* **Correlati:** [runbook 3](../runbook_home_lab.md) · [network_findings.md](../network_findings.md) · [ADR-002](ADR-002-topologia-rete.md)
 
 ## Contesto
 

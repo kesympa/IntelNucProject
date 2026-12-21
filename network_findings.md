@@ -18,7 +18,7 @@ Gestione: come per [security_issues.md](security_issues.md) — ogni voce si riv
 
 ## Decisione (2026-12-20): route `/32` + nuova subnet + policy Tailscale minima
 
-Dettaglio motivato: [ADR-001](adr/ADR-001-dns-record-pubblico.md) (DNS) · [ADR-002](adr/ADR-002-accesso-remoto-route-32.md) (accesso remoto).
+Dettaglio motivato: [ADR-001](adr/ADR-001-dns-record-pubblico.md) (DNS) · [ADR-002](adr/ADR-002-topologia-rete.md) (accesso remoto).
 
 | Dispositivo | Risoluzione `*.familynet.fyi` | Percorso |
 |---|---|---|
