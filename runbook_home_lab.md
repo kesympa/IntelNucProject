@@ -33,7 +33,7 @@ Rete: `192.168.1.111` statico su `eno1`, gateway/DNS router `192.168.1.1`.
                                └──────────────────┬─────────────────────┘
                                                   ▼
  ┌──────────────────────── NUC  192.168.1.111 (eno1) · 100.65.136.68 (tailscale0) ────────────────────────┐
- │ firewalld FedoraServer: 22 ssh · 53 dns · 80 http · 443 https/http3 · 137-139,445 samba                │
+ │ firewalld FedoraServer: 22 ssh · 53 dns · 80 http · 443 https/http3 · 445/tcp samba                     │
  │                                                                                                         │
  │ :80/:443  Caddy (qm-caddy, Network=host, cert *.familynet.fyi)                                          │
  │    ├─ jellyfin.familynet.fyi ──► 127.0.0.1:8096 ─pasta─► Jellyfin   (qm-jellyfin)                       │
@@ -103,12 +103,13 @@ Nota: con `ip_unprivileged_port_start=53` qualsiasi utente locale può aprire po
 
 ### 1.4 Firewall (zona `FedoraServer`, interfaccia `eno1`)
 ```bash
-sudo firewall-cmd --permanent --zone=FedoraServer --add-service={http,https,http3,dns,samba,ssh}
+sudo firewall-cmd --permanent --zone=FedoraServer --add-service={http,https,http3,dns,ssh}
+sudo firewall-cmd --permanent --zone=FedoraServer --add-port=445/tcp     # Samba solo SMB diretto (niente NetBIOS 137–139)
 sudo firewall-cmd --permanent --zone=FedoraServer --remove-service=cockpit   # Cockpit solo via Caddy / Tailscale Service (127.0.0.1)
 sudo firewall-cmd --reload
 sudo firewall-cmd --zone=FedoraServer --list-services
 ```
-Il servizio `samba` apre 137–139 (NetBIOS) e 445.
+Servizio firewalld `samba` non usato (aprirebbe anche 137–139 NetBIOS).
 `tailscale0` non ha una zona esplicita e ricade nella zona di default `FedoraServer` (stesse porte di `eno1`, vedi S19).
 
 ### 1.5 DNS dell'host
@@ -116,7 +117,6 @@ Il servizio `samba` apre 137–139 (NetBIOS) e 445.
 
 ### 1.6 Software host aggiuntivo
 * Repository `rpmfusion-nonfree` attivo; pacchetti `intel-media-driver`, `libva-utils` (driver VA-API Intel, non usati da Jellyfin che ha i propri nell'immagine — vedi S12).
-* Servizi abilitati non usati: `nmb` (vedi S10).
 * Disattivati (2026-12-21, ex S11):
   ```bash
   sudo systemctl disable --now bluetooth ModemManager
@@ -355,7 +355,7 @@ Modifica e applicazione (quadletman):
 
 ### 5.4 Aggiungere un nuovo servizio (tutto da quadletman)
 Esempio: `photos.familynet.fyi`, porta host `<PORTA>`.
-Porte host già usate: 22, 53, 80, 137–139, 443, 445, 3000, 8080, 8096, 9090, 41641/udp (Tailscale).
+Porte host già usate: 22, 53, 80, 443, 445, 3000, 8080, 8096, 9090, 41641/udp (Tailscale).
 
 1. **Compartment** — quadletman → *New* compartment (es. `immich`) → container:
    * Ports: `127.0.0.1:<PORTA>:<PORTA_CONTAINER>` (solo loopback)
@@ -485,7 +485,8 @@ sudo systemctl restart cockpit.socket
 
 ```bash
 sudo dnf install -y samba samba-client policycoreutils-python-utils
-sudo systemctl enable --now smb nmb
+sudo systemctl enable --now smb
+sudo systemctl disable --now nmb                  # NetBIOS non usato
 
 sudo groupadd -f media
 sudo useradd -M -s /sbin/nologin andrea          # utente solo-Samba
@@ -533,8 +534,13 @@ sudo xfs_quota -x -c 'report -p -h' /                     # uso e limite
 	map to guest = never
 	restrict anonymous = 2
 
-	# SMB2+ only
-	server min protocol = SMB2_10
+	# SMB3 only, encrypted when the client supports it
+	server min protocol = SMB3
+	smb encrypt = desired
+
+	# No NetBIOS: direct SMB on 445 only (names via DNS: smb.familynet.fyi)
+	disable netbios = yes
+	smb ports = 445
 
 	# No printing
 	load printers = no
@@ -552,10 +558,13 @@ sudo xfs_quota -x -c 'report -p -h' /                     # uso e limite
 	directory mask = 2775
 ```
 ```bash
-sudo testparm -s && sudo systemctl restart smb nmb
+sudo testparm -s && sudo systemctl restart smb
 smbclient -L //smb.familynet.fyi -N                    # atteso: NT_STATUS_ACCESS_DENIED
 smbclient -L //smb.familynet.fyi -U michaela           # atteso: elenco con "media"
+smbclient -L //smb.familynet.fyi -N -m SMB2_10         # atteso: NT_STATUS_NOT_SUPPORTED (solo SMB3)
 ```
+S10 applicato 2026-12-21 (copia precedente: `/etc/samba/smb.conf.pre-S10`): da portatile 139 chiusa, 445 aperta, SMB2.1 rifiutato, SMB3 negoziato. Client richiesti: Windows 8+, macOS 10.10+, Linux recenti, app mobili aggiornate; accesso per nome/IP (`\\INTEL-NUC` e la vista "Rete" non funzionano).
+
 Client (nome coperto dal record wildcard `*` → `192.168.1.111`, nessuna configurazione Samba aggiuntiva; da remoto via subnet router):
 * Linux/macOS: `smb://smb.familynet.fyi/media`
 * Windows: `\\smb.familynet.fyi\media`
