@@ -7,13 +7,13 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 0 | Risolvere i problemi di sicurezza in [security_issues.md](security_issues.md) | **alta** | in corso |
 | 10 | Risolvere le voci di rete in [network_findings.md](network_findings.md) (route `/32`, nuova subnet, policy Tailscale) | **alta** | in corso |
 | 3 | AdGuard Home: tenere (prova opt-in) o rimuovere | bassa | da decidere |
-| 9 | Spazio disco per `/srv/media` (S6) | alta (prima del torrent) | da fare |
-| 1 | Torrent client in un compartment quadletman | alta (dopo 9) | da fare |
+| 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 7 | Jellyfin: media in sola lettura (S8) | media | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
 | 11 | Configurazione Cloudflare in OpenTofu | bassa | da fare |
 | 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
+| 13 | Disco esterno per i media | bassa | futuro |
 
 ---
 
@@ -27,7 +27,7 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 
 Obiettivo: download diretto sul server in `/srv/media`, gestione da browser.
 
-Prerequisiti: limite di spazio per i media (punto 9 / S6) — un torrent può riempire il filesystem di sistema.
+Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → cartelle di download e file incompleti dentro `/srv/media`.
 
 * Immagine candidata: `lscr.io/linuxserver/qbittorrent:latest` (Web UI) — alternative: Transmission, Deluge.
 * Compartment quadletman `torrent` (utente `qm-torrent`):
@@ -76,15 +76,6 @@ Spostato in [network_findings.md](network_findings.md) N2.
 * Oggi è in `/home/qm-caddy/build/` (fuori dai volumi, modificabile solo da terminale).
 * Opzione: creare in `caddy` un volume quadletman a cartella `build` (non montato nei container), spostarci `Containerfile` e `rebuild.sh`, aggiornare `podman build ... <percorso>` in `rebuild.sh` e `ExecStart` in `caddy-rebuild.service`.
 
-## 9. Spazio disco per `/srv/media` (S6)
-
-* Oggi `/srv/media` è sul filesystem di sistema `/` (XFS 236G): riempirlo blocca tutto il server.
-* Opzioni:
-  * disco esterno (USB/SATA) dedicato ai media, montato su `/srv/media` (etichetta SELinux `samba_share_t` da riapplicare)
-  * quota di progetto XFS su `/srv/media` (richiede `rootflags=prjquota` nel kernel cmdline e riavvio)
-  * solo limiti nel client torrent (meno robusto)
-* Da decidere prima del punto 1.
-
 ## 10. Voci di rete
 
 * Decisione (2026-12-20): design attuale mantenuto con subnet route `192.168.1.111/32`, nuova subnet di casa, SSH e quadletman riservati all'admin nella policy Tailscale.
@@ -109,3 +100,9 @@ Obiettivo: essere avvisati prima di superare i 10 GB gratuiti (oggi ~0,1 GB usat
 * Da verificare nella dashboard Cloudflare → *Notifications*: disponibilità sul piano gratuito di un avviso per l'uso di R2 (es. *Usage Based Billing*) e soglia impostabile.
 * Se disponibile e gratuito: soglia es. 5 GB, avviso via email.
 * Se non disponibile: nessuna azione (rischio molto basso con la retention attuale); in alternativa controllo mensile manuale dalla dashboard R2.
+
+## 13. Disco esterno per i media (futuro)
+
+* Oggi `/srv/media` è limitato a 200 GB dalla quota XFS (runbook 9.1) sul disco di sistema da 238 GB.
+* Quando servirà più spazio: disco USB (meglio con alimentazione propria), eventualmente cifrato, montato su `/srv/media`.
+* Da prevedere: avvio di Jellyfin/Samba/torrent solo con disco montato (`RequiresMountsFor=`), cartella vuota non scrivibile se il disco manca, etichetta SELinux `samba_share_t`, spostamento dei media, rimozione della quota.

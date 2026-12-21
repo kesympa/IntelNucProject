@@ -5,7 +5,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S6 | 🟠 Media | `/srv/media` sullo stesso filesystem di sistema |
 | S7 | 🟠 Media | Nessun avviso in caso di errori (aggiornamenti, certificati, rebuild) |
 | S8 | 🟠 Media | Jellyfin non confinato da SELinux (`spc_t`) con accesso in scrittura ai media |
 | S9 | 🟢 Bassa | `quadletman.db` leggibile da tutti gli utenti locali |
@@ -23,11 +22,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
-
-## S6 — `/srv/media` sullo stesso filesystem di sistema
-* **Evidenza:** `df` → unico filesystem `/` (236G, XFS); `/srv/media` ne fa parte.
-* **Rischio:** un download (torrent) o una copia grande riempie `/` → si fermano journal, Podman e tutti i servizi.
-* **Correzione (da decidere, prima del torrent):** disco esterno dedicato ai media, oppure limite di spazio (quota di progetto XFS — richiede opzione `prjquota` e riavvio — o limite nel client torrent). XFS non si può ridurre: nuovo LV solo con spazio libero altrove.
 
 ## S7 — Nessun avviso in caso di errori
 * **Evidenza:** `/etc/dnf/automatic.conf` → `emit_via = stdio`; nessun controllo su rinnovo certificati, rollback di `podman auto-update`, fallimento di `caddy-rebuild`.

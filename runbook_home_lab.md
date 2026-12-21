@@ -480,6 +480,27 @@ sudo chmod -R 2775 /srv/media                     # setgid: i nuovi file eredita
 sudo semanage fcontext -a -t samba_share_t "/srv/media(/.*)?"
 sudo restorecon -RFv /srv/media
 ```
+
+### 9.1 Limite di spazio per `/srv/media` (quota di progetto XFS) — 2026-12-21
+`/srv/media` è sul filesystem di sistema: la quota impedisce che media/torrent riempiano il disco del sistema.
+```bash
+# una volta: supporto quote all'avvio (richiede riavvio) — backup originali in /root/prjquota-backup-20261221/
+for k in /boot/vmlinuz-[0-9]*; do sudo grubby --update-kernel="$k" --args="rootflags=prjquota"; done
+sudo sed -i 's/[[:space:]]*$/ rootflags=prjquota/' /etc/kernel/cmdline       # anche per i kernel futuri
+# /etc/fstab, riga "/": defaults,prjquota,x-systemd.device-timeout=0
+echo "42:/srv/media" | sudo tee /etc/projects
+echo "media:42"      | sudo tee /etc/projid
+sudo systemctl reboot
+# dopo il riavvio
+sudo xfs_quota -x -c 'project -s media' /                 # marca /srv/media e sottocartelle (flag P, ereditato dai nuovi file)
+sudo xfs_quota -x -c 'limit -p bhard=200g media' /        # limite modificabile in ogni momento, senza riavvio (0 = nessun limite)
+sudo xfs_quota -x -c 'report -p -h' /                     # uso e limite
+```
+* Oltre i 200 GB le scritture in `/srv/media` falliscono con "No space left on device"; il sistema conserva ~36 GB.
+* `df -h /srv/media` (e i client Samba) mostrano 200 GB come dimensione.
+* Verifica 2026-12-21: con limite 50 GB scrittura bloccata, a 200 GB consentita, fuori da `/srv/media` nessun effetto.
+* Se il NUC non si avvia dopo una modifica: menu di boot → `e` → togliere ` rootflags=prjquota` dalla riga `linux` → Ctrl+X.
+* Il client torrent deve scrivere anche i file temporanei/incompleti dentro `/srv/media`.
 `/etc/samba/smb.conf` (unica share; niente home, stampanti, usershare, accesso anonimo):
 ```ini
 [global]
