@@ -46,6 +46,7 @@ Dispositivi Tailscale chiedono `familynet.fyi` a un resolver sul NUC che rispond
 * In casa i client Linux con `--accept-routes` passano da `tailscale0` (costo minimo, accettato); con Tailscale spento vanno direttamente in LAN.
 * Il forwarding IP resta attivo sul NUC (necessario per la route).
 * Cockpit resta raggiungibile da tutti i membri via `cockpit.familynet.fyi` (Caddy) e `cockpit.burro-tarpon.ts.net`, protetto dal proprio login (security_issues S4).
+* quadletman non è raggiungibile dalla LAN senza Tailscale: accesso di riserva con tunnel SSH (`ssh -L 8080:127.0.0.1:8080 fedora-srv`, runbook 4). Scartati: pubblicazione via Caddy (uovo-gallina, non filtrabile dalla policy Tailscale) e bind su `192.168.1.111` (HTTP in chiaro, interfaccia con escalation a root aperta a tutta la LAN).
 * Nessun altro membro deve avere ruolo *Admin* nella tailnet.
 * Al cambio subnet aggiornare route, `grants` (`192.168.1.111/32`) e record Cloudflare.
 * Split DNS e due nomi restano alternative documentate se in futuro servisse eliminare la route.

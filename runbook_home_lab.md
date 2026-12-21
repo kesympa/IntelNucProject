@@ -215,6 +215,12 @@ Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Toke
 sudo systemctl enable --now quadletman
 ```
 
+Accesso di riserva senza Tailscale (es. Tailscale giù sul NUC): tunnel SSH, nulla esposto in LAN.
+```bash
+ssh -L 8080:127.0.0.1:8080 fedora-srv      # poi nel browser: http://localhost:8080
+```
+(tunnel verificato 2026-12-21; i browser trattano `localhost` come contesto sicuro, quindi i cookie sicuri dovrebbero funzionare — login da verificare.) Non esporre quadletman via Caddy né su `192.168.1.111` (ADR-002).
+
 Ogni compartment = utente Linux dedicato `qm-<nome>` con linger attivo; container rootless con rete `pasta`, tranne Caddy (`host`). `pasta` preserva l'IP sorgente dei client sulle porte pubblicate.
 
 Comandi utili su un compartment (es. `jellyfin`):
