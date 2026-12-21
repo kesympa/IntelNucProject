@@ -221,6 +221,16 @@ Record DNS su Cloudflare (proxy **disattivato**, nuvola grigia):
 
 Record CAA (2026-12-21, ex S20): `familynet.fyi CAA 0 issue "letsencrypt.org"` e `0 issuewild "letsencrypt.org"`. Cloudflare aggiunge automaticamente i CA del proprio Universal SSL (DigiCert, Google, SSL.com, Sectigo): normale. Verifica: `dig +short CAA familynet.fyi`.
 
+Anti-spoofing email (2026-12-21; il dominio non invia né riceve email):
+
+| Tipo | Nome | Contenuto |
+|---|---|---|
+| TXT | `@` | `v=spf1 -all` |
+| TXT | `_dmarc` | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` |
+| MX | `@` | `.` priorità `0` (null MX, RFC 7505) |
+
+`sp=reject` copre anche i sottodomini creati dal wildcard. Verifica: `dig +short TXT familynet.fyi`, `dig +short TXT _dmarc.familynet.fyi`, `dig +short MX familynet.fyi`.
+
 Certificato: un unico wildcard `*.familynet.fyi` Let's Encrypt, ottenuto e rinnovato da Caddy con challenge DNS-01 via API Cloudflare (nessuna porta esposta su Internet).
 
 Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Token → Custom token*
