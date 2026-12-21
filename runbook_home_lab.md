@@ -1,6 +1,6 @@
 # Runbook Home-Lab — Intel NUC (Fedora Server)
 
-Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_points.md) · Problemi di sicurezza aperti: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md) · Decisioni: [ADR-001](adr/ADR-001-dns-record-pubblico.md), [ADR-002](adr/ADR-002-accesso-remoto-route-32.md), [ADR-003](adr/ADR-003-backup-restic-r2.md)
+Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_points.md) · Problemi di sicurezza aperti: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md) · Decisioni: [ADR-001](adr/ADR-001-dns-record-pubblico.md), [ADR-002](adr/ADR-002-accesso-remoto-route-32.md), [ADR-003](adr/ADR-003-backup-restic-r2.md), [ADR-004](adr/ADR-004-accesso-interfacce-amministrazione.md)
 
 ## 0. Panoramica
 

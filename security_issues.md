@@ -5,7 +5,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S4 | 🟠 Media | Cockpit esposto a tutta la LAN tramite Caddy |
 | S5 | 🟠 Media | quadletman beta dal canale *unstable*, aggiornato in automatico, con privilegi root |
 | S6 | 🟠 Media | `/srv/media` sullo stesso filesystem di sistema |
 | S7 | 🟠 Media | Nessun avviso in caso di errori (aggiornamenti, certificati, rebuild) |
@@ -25,11 +24,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
-
-## S4 — Cockpit esposto a tutta la LAN tramite Caddy
-* **Evidenza:** `https://cockpit.familynet.fyi` → 200, login con password per `michaela` (gruppo `wheel`).
-* **Rischio:** qualsiasi dispositivo della LAN (ospiti, TV, IoT) arriva alla pagina di login di un account amministratore.
-* **Correzione (da decidere):** togliere `@cockpit` dal Caddyfile (resta `https://cockpit.burro-tarpon.ts.net`), oppure limitarlo con `remote_ip` agli IP dei propri dispositivi. Nota: la policy Tailscale (network_findings N3) non può filtrarlo (stessa porta 443 di Jellyfin).
 
 ## S5 — quadletman beta dal canale *unstable*
 * **Evidenza:** `quadletman-0.5.5-0.beta.1.fc42`; `/etc/yum.repos.d/quadletman.repo` → `.../packages/unstable/rpm/` (GPG attivo); `dnf5-automatic` applica tutti gli aggiornamenti; nel journal `sudo -u michaela sudo -S -- …` (escalation a root con la password dell'utente loggato); processo `unconfined_service_t`.
