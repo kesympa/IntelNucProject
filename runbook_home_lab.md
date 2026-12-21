@@ -394,6 +394,19 @@ Restart=always
 * `AddDevice=/dev/dri/renderD128`: GPU Intel per transcodifica hardware. In Jellyfin → Dashboard → Playback → Transcoding: *Intel QuickSync (QSV)*, device `/dev/dri/renderD128`.
 * Dati: volumi `jellyfin-config` / `jellyfin-cache` in `/home/qm-jellyfin/.local/share/containers/storage/volumes/`.
 
+### 6.1 Client: TV Samsung (Tizen, sideload) — installata 2026-12-21
+App non disponibile nello store per il modello → installazione in modalità sviluppatore dal portatile.
+1. TV: *Apps* → telecomando `1 2 3 4 5` → *Developer mode* **On**, *Host PC IP* `192.168.1.7` (portatile) → riavvio completo della TV.
+2. Portatile (in LAN, non solo Tailscale):
+   ```bash
+   podman run --rm ghcr.io/georift/install-jellyfin-tizen <IP-TV>    # errore "author certificate": disinstallare l'app dalla TV e ripetere
+   podman rmi ghcr.io/georift/install-jellyfin-tizen                 # opzionale: rimuove l'immagine
+   ```
+3. App Jellyfin → server `https://jellyfin.familynet.fyi`.
+4. Opzionale: *Apps* → `1 2 3 4 5` → *Developer mode* **Off** → riavvio (verificare che l'app si avvii ancora).
+
+Aggiornamento dell'app: riattivare *Developer mode* e ripetere il punto 2. Al cambio subnet (network_findings N2) aggiornare *Host PC IP*.
+
 ---
 
 ## 7. Compartment `adguard` (DNS opzionale)

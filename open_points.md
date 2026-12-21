@@ -9,7 +9,6 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 3 | AdGuard Home: tenere (prova opt-in) o rimuovere | bassa | da decidere |
 | 9 | Spazio disco per `/srv/media` (S6) | alta (prima del torrent) | da fare |
 | 1 | Torrent client in un compartment quadletman | alta (dopo 9) | da fare |
-| 4 | App Jellyfin sulla TV | media | da fare |
 | 7 | Jellyfin: media in sola lettura (S8) | media | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
@@ -49,13 +48,6 @@ Prerequisiti: limite di spazio per i media (punto 9 / S6) — un torrent può ri
   * **Tenere** per prova opt-in (DNS `192.168.1.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
   * **Rimuovere**: eliminare il compartment `adguard` in quadletman, il blocco `@adguard` nel Caddyfile, il servizio firewall `dns`; poi `ip_unprivileged_port_start` torna a 80 (S14) e `ip_nonlocal_bind` si toglie (S22).
 * Rivalutabile come DNS della casa solo con un secondo resolver.
-
-## 4. App Jellyfin sulla TV
-
-* Installare l'app Jellyfin dallo store della TV (Android TV / Google TV, Fire TV, LG webOS; su Samsung Tizen verificare disponibilità).
-* Server: `https://jellyfin.familynet.fyi`, login con utente Jellyfin dedicato (non admin).
-* Verifiche: risoluzione del nome dalla TV (DNS del router o DNS pubblico; nessun blocco "DNS rebind"), riproduzione 4K/HDR, transcodifica HW visibile in Dashboard (`(HW)`).
-* Opzionale: impostare la qualità massima di streaming in LAN nell'app per evitare transcodifiche inutili.
 
 ## 5. Cambiare la subnet LAN
 
