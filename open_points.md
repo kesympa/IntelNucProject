@@ -4,9 +4,8 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 0 | Risolvere i problemi di sicurezza in [security_issues.md](security_issues.md) | **alta** | in corso |
 | 10 | Risolvere le voci di rete in [network_findings.md](network_findings.md) (route `/32`, nuova subnet, policy Tailscale) | **alta** | in corso |
-| 3 | AdGuard Home: tenere (prova opt-in) o rimuovere (decide S22) | media | da decidere a breve |
+| 3 | AdGuard Home: tenere (prova opt-in) o rimuovere | media | da decidere a breve |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
@@ -18,12 +17,6 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 16 | Spostamento del NUC su Wi-Fi | bassa | preparato, da eseguire se serve |
 
 ---
-
-## 0. Problemi di sicurezza
-
-* Elenco, evidenze e correzioni: [security_issues.md](security_issues.md) (S1–S22).
-* Si rivedono insieme voce per voce; ogni voce risolta o accettata viene rimossa dal file e il runbook aggiornato.
-* Questo punto si chiude quando `security_issues.md` non ha più voci.
 
 ## 1. Torrent client (quadlet)
 
@@ -49,7 +42,9 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Scelta:
   * **Tenere** per prova opt-in (DNS `192.168.1.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
   * **Rimuovere**: eliminare il compartment `adguard` in quadletman, il blocco `@adguard` nel Caddyfile, il servizio firewall `dns`; poi `ip_unprivileged_port_start` torna a 80 (S14) e `ip_nonlocal_bind` si toglie (S22).
-* Se si tiene: rimuovere comunque `ip_nonlocal_bind` e verificare dopo un riavvio che AdGuard parta (riavvio automatico del container) → chiude S22.
+* Nota (ex S22, chiuso 2026-12-21): `net.ipv4.ip_nonlocal_bind=1` in `/etc/sysctl.d/99-rootless-ports.conf` vale per tutto il sistema ma serve solo ad AdGuard (bind DNS su `192.168.1.111` al boot). Rischio basso.
+  * Se si rimuove AdGuard: togliere la riga e `sudo sysctl --system`.
+  * Se si tiene: provare a togliere la riga e verificare dopo un riavvio che AdGuard parta (riavvio automatico del container); se non parte, rimetterla.
 * Rivalutabile come DNS della casa solo con un secondo resolver.
 
 ## 5. Cambiare la subnet LAN

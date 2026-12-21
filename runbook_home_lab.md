@@ -94,7 +94,7 @@ Host fedora-srv
 net.ipv4.ip_unprivileged_port_start=53
 net.ipv4.ip_nonlocal_bind=1
 ```
-`ip_nonlocal_bind` vale per tutto il sistema ma serve solo ad AdGuard (S22): si decide con l'open point 3 (rimuovere AdGuard → si toglie; tenerlo → provare senza, affidandosi al riavvio automatico del container).
+`ip_nonlocal_bind` vale per tutto il sistema ma serve solo ad AdGuard: si decide con l'open point 3 (rimuovere AdGuard → si toglie; tenerlo → provare senza, affidandosi al riavvio automatico del container).
 `/etc/sysctl.d/99-tailscale.conf` — necessario per il subnet router:
 ```ini
 net.ipv4.ip_forward=1
