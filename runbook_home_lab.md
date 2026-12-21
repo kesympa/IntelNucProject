@@ -94,6 +94,7 @@ Host fedora-srv
 net.ipv4.ip_unprivileged_port_start=53
 net.ipv4.ip_nonlocal_bind=1
 ```
+`ip_nonlocal_bind` vale per tutto il sistema ma serve solo ad AdGuard (S22): si decide con l'open point 3 (rimuovere AdGuard → si toglie; tenerlo → provare senza, affidandosi al riavvio automatico del container).
 `/etc/sysctl.d/99-tailscale.conf` — necessario per il subnet router:
 ```ini
 net.ipv4.ip_forward=1
@@ -491,6 +492,12 @@ Uso sul dispositivo: impostare DNS manuale `192.168.1.111` (con un secondario es
 ```bash
 sudo dnf install -y cockpit cockpit-podman
 sudo systemctl enable --now cockpit.socket
+```
+`/etc/systemd/system/cockpit.socket.d/listen.conf` — solo loopback (ex S18; Caddy e Tailscale Service si collegano a `127.0.0.1:9090`):
+```ini
+[Socket]
+ListenStream=
+ListenStream=127.0.0.1:9090
 ```
 `/etc/cockpit/cockpit.conf`:
 ```ini

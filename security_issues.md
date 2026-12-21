@@ -5,16 +5,11 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S18 | 🟢 Bassa | Cockpit in ascolto su tutte le interfacce (`*:9090`) |
 | S20 | 🟢 Bassa | Nessun record CAA; token Cloudflare con accesso a tutta la zona |
 | S21 | 🟢 Bassa | Caddy `Network=host` raggiunge i servizi di amministrazione su loopback |
-| S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
+| S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale → **in attesa della decisione su AdGuard (open point 3)** |
 
 ---
-
-## S18 — Cockpit in ascolto su tutte le interfacce
-* **Evidenza:** `ss` → `*:9090`; `cockpit.socket` senza drop-in. Oggi bloccato solo dal firewall.
-* **Correzione:** drop-in `/etc/systemd/system/cockpit.socket.d/listen.conf` con `[Socket]` / `ListenStream=` / `ListenStream=127.0.0.1:9090` (Caddy e Tailscale Service usano già loopback).
 
 ## S20 — Nessun record CAA; token con accesso a tutta la zona
 * **Evidenza:** `dig CAA familynet.fyi` → vuoto. Il token Cloudflare può modificare ogni record di `familynet.fyi`.

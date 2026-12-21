@@ -6,7 +6,7 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 |---|---|---|---|
 | 0 | Risolvere i problemi di sicurezza in [security_issues.md](security_issues.md) | **alta** | in corso |
 | 10 | Risolvere le voci di rete in [network_findings.md](network_findings.md) (route `/32`, nuova subnet, policy Tailscale) | **alta** | in corso |
-| 3 | AdGuard Home: tenere (prova opt-in) o rimuovere | bassa | da decidere |
+| 3 | AdGuard Home: tenere (prova opt-in) o rimuovere (decide S22) | media | da decidere a breve |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
@@ -49,6 +49,7 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Scelta:
   * **Tenere** per prova opt-in (DNS `192.168.1.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
   * **Rimuovere**: eliminare il compartment `adguard` in quadletman, il blocco `@adguard` nel Caddyfile, il servizio firewall `dns`; poi `ip_unprivileged_port_start` torna a 80 (S14) e `ip_nonlocal_bind` si toglie (S22).
+* Se si tiene: rimuovere comunque `ip_nonlocal_bind` e verificare dopo un riavvio che AdGuard parta (riavvio automatico del container) → chiude S22.
 * Rivalutabile come DNS della casa solo con un secondo resolver.
 
 ## 5. Cambiare la subnet LAN
