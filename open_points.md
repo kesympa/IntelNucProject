@@ -14,6 +14,8 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 11 | Configurazione Cloudflare in OpenTofu | bassa | da fare |
 | 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
 | 13 | Disco esterno per i media | bassa | futuro |
+| 14 | Tema Jellyfin leggibile dalla TV | bassa | da fare |
+| 15 | Gerarchia delle cartelle media | media | da decidere (prima del torrent) |
 
 ---
 
@@ -106,3 +108,25 @@ Obiettivo: essere avvisati prima di superare i 10 GB gratuiti (oggi ~0,1 GB usat
 * Oggi `/srv/media` è limitato a 200 GB dalla quota XFS (runbook 9.1) sul disco di sistema da 238 GB.
 * Quando servirà più spazio: disco USB (meglio con alimentazione propria), eventualmente cifrato, montato su `/srv/media`.
 * Da prevedere: avvio di Jellyfin/Samba/torrent solo con disco montato (`RequiresMountsFor=`), cartella vuota non scrivibile se il disco manca, etichetta SELinux `samba_share_t`, spostamento dei media, rimozione della quota.
+
+## 14. Tema Jellyfin leggibile dalla TV
+
+* Obiettivo: testi più grandi e contrasto migliore sulla TV Samsung (app Tizen = interfaccia web di Jellyfin).
+* Dove: Dashboard → *General* → *Custom CSS* (vale per tutti i client) oppure, per singolo utente, *Settings → Display* (tema, dimensione).
+* Opzioni da provare:
+  * temi integrati (*Dark*, *Purple Haze*, …) da *Settings → Display → Theme*
+  * CSS personalizzato con font più grande, es. `html { font-size: 115%; }`
+  * temi della community via `@import` nel *Custom CSS* (es. *ElegantFin*, *Ultrachromic*): verificare compatibilità con la versione di Jellyfin e con l'app Tizen
+* Verifica: leggibilità dal divano su menu, titoli e sottotitoli; nessun impatto sui client mobile.
+
+## 15. Gerarchia delle cartelle media
+
+* Oggi (`/srv/media`): `Anime/`, `Film Miki/`, `Film per Tutti/`, `Foto/`, `Music/` — nomi misti (per tipo e per persona), un film con il nome del rilascio (`2160p.WEBRip.…`).
+* Da decidere prima del torrent client (punto 1), perché definisce dove finiscono i download.
+* Criteri:
+  * una cartella per **tipo di libreria** Jellyfin (film, serie, anime, musica, foto) → metadati e scraper corretti
+  * permessi per persona: con cartelle separate (es. `Film/Miki`, `Film/Famiglia`) o con l'accesso alle librerie per utente in Jellyfin
+  * nomi secondo le convenzioni Jellyfin: `Film/Titolo (Anno)/Titolo (Anno).ext`, `Serie/Titolo (Anno)/Season 01/Titolo S01E01.ext`
+  * cartella per i download del torrent (es. `Download/incompleti`, `Download/completati`) separata dalle librerie, dentro `/srv/media` (quota, runbook 9.1)
+* Al termine: aggiornare le librerie in Jellyfin, verificare che gli spostamenti restino dentro `/srv/media` (stessa quota) e che i permessi `michaela:media` 2775 siano conservati.
+* Fonte: https://jellyfin.org/docs/general/server/media/movies · https://jellyfin.org/docs/general/server/media/shows
