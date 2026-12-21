@@ -116,7 +116,14 @@ Il servizio `samba` apre 137–139 (NetBIOS) e 445.
 
 ### 1.6 Software host aggiuntivo
 * Repository `rpmfusion-nonfree` attivo; pacchetti `intel-media-driver`, `libva-utils` (driver VA-API Intel, non usati da Jellyfin che ha i propri nell'immagine — vedi S12).
-* Servizi abilitati non usati: `nmb`, `bluetooth`, `ModemManager` (vedi S10, S11).
+* Servizi abilitati non usati: `nmb` (vedi S10).
+* Disattivati (2026-12-21, ex S11):
+  ```bash
+  sudo systemctl disable --now bluetooth ModemManager
+  sudo rfkill block bluetooth
+  printf '[Resolve]\nLLMNR=no\n' | sudo tee /etc/systemd/resolved.conf.d/no-llmnr.conf && sudo systemctl restart systemd-resolved
+  ```
+  Wi-Fi (`wlp1s0`) lasciato attivo ma non connesso: riserva se il NUC viene spostato.
 
 ---
 
@@ -205,7 +212,7 @@ Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Toke
 
 * Pacchetto: `quadletman-0.5.5-0.beta.1.fc42` dal repository `/etc/yum.repos.d/quadletman.repo` (canale **unstable**, `gpgcheck=1`), aggiornato da `dnf5-automatic`. Rischio accettato (2026-12-21): si vuole sempre l'ultima versione; mitigazioni: firma GPG verificata, backup giornaliero di `quadletman.db` (sez. 12). In caso di aggiornamento difettoso: `sudo dnf history list quadletman` → `sudo dnf history undo <id>` (o `dnf downgrade` se la versione precedente è ancora nel repository) e, se serve, ripristino di `quadletman.db` da restic.
 * Servizio `quadletman.service`, utente `quadletman`; regole sudo in `/etc/sudoers.d/quadletman` (escalation a root con la password dell'utente che fa login nella web UI).
-* Database (fonte di verità dei compartment): `/var/lib/quadletman/quadletman.db`. Le unità in `~qm-*/.config/containers/systemd/` sono generate da quadletman: **modificare i container solo da quadletman**, non a mano.
+* Database (fonte di verità dei compartment): `/var/lib/quadletman/quadletman.db`, permessi **`600`** (`sudo chmod 600 /var/lib/quadletman/quadletman.db*`; gli utenti `qm-*` sono nel gruppo `quadletman`, quindi `640` non basterebbe; `-wal`/`-shm` ereditano i permessi; verificato dal controllo giornaliero, sez. 13). Le unità in `~qm-*/.config/containers/systemd/` sono generate da quadletman: **modificare i container solo da quadletman**, non a mano.
 * `/etc/quadletman/quadletman.env`:
   ```ini
   QUADLETMAN_HOST=127.0.0.1
@@ -334,7 +341,7 @@ Modifica e applicazione (quadletman):
 
 ### 5.4 Aggiungere un nuovo servizio (tutto da quadletman)
 Esempio: `photos.familynet.fyi`, porta host `<PORTA>`.
-Porte host già usate: 22, 53, 80, 137–139, 443, 445, 3000, 5355, 8080, 8096, 9090, 41641/udp (Tailscale).
+Porte host già usate: 22, 53, 80, 137–139, 443, 445, 3000, 8080, 8096, 9090, 41641/udp (Tailscale).
 
 1. **Compartment** — quadletman → *New* compartment (es. `immich`) → container:
    * Ports: `127.0.0.1:<PORTA>:<PORTA_CONTAINER>` (solo loopback)
@@ -708,7 +715,8 @@ Controlli giornalieri:
 * quota `/srv/media` ≥ 90%;
 * disco di sistema ≥ 85%;
 * certificato `*.familynet.fyi` in scadenza entro 14 giorni (Caddy rinnova ~30 giorni prima);
-* nessun backup riuscito da oltre 4 giorni (`/var/lib/homelab/last-backup-ok`, aggiornato alla fine di `homelab-backup`).
+* nessun backup riuscito da oltre 4 giorni (`/var/lib/homelab/last-backup-ok`, aggiornato alla fine di `homelab-backup`);
+* permessi di `quadletman.db*` diversi da `600`.
 
 Prove:
 ```bash

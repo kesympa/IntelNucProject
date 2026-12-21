@@ -5,9 +5,7 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S9 | 🟢 Bassa | `quadletman.db` leggibile da tutti gli utenti locali |
 | S10 | 🟢 Bassa | NetBIOS (`nmb`, porte 137–139) attivo e non necessario |
-| S11 | 🟢 Bassa | Servizi desktop residui (Bluetooth, Wi-Fi, ModemManager, LLMNR) |
 | S12 | 🟢 Bassa | Pacchetti host non usati (RPM Fusion, `intel-media-driver`, `libva-utils`) |
 | S13 | 🟢 Bassa | Caddy senza HSTS/header di sicurezza; Caddyfile non formattato |
 | S14 | 🟢 Bassa | Porte 53–1023 utilizzabili da qualsiasi utente locale |
@@ -21,19 +19,10 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 ---
 
-## S9 — `quadletman.db` leggibile da tutti
-* **Evidenza:** `/var/lib/quadletman/quadletman.db` e `-wal` → `-rw-r--r--`.
-* **Rischio:** oggi nessun segreto, ma variabili d'ambiente future (es. credenziali VPN/torrent) sarebbero leggibili da ogni utente locale.
-* **Correzione:** `sudo chmod 640 /var/lib/quadletman/quadletman.db*` (verificare che quadletman non lo ripristini).
-
 ## S10 — NetBIOS attivo
 * **Evidenza:** `nmb` abilitato; porte 137/138/139 in ascolto; 139 raggiungibile dalla LAN (il servizio firewalld `samba` apre 137–139 e 445).
 * **Rischio:** superficie inutile; con SMB2+ e nomi DNS non serve.
 * **Correzione:** `sudo systemctl disable --now nmb`; firewall solo `445/tcp`; valutare `server min protocol = SMB3` e `smb encrypt = desired`.
-
-## S11 — Servizi desktop residui
-* **Evidenza:** `bluetooth`, `ModemManager` abilitati; radio Wi-Fi attiva (`wlp1s0` down); LLMNR su `0.0.0.0:5355` (bloccato dal firewall).
-* **Correzione:** `sudo systemctl disable --now bluetooth ModemManager`; `nmcli radio wifi off`; `LLMNR=no` in `/etc/systemd/resolved.conf.d/`.
 
 ## S12 — Pacchetti host non usati
 * **Evidenza:** repo `rpmfusion-nonfree` attivo; `intel-media-driver`, `libva-utils` installati sull'host; Jellyfin usa i driver interni all'immagine.
