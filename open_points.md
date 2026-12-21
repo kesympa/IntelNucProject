@@ -88,6 +88,7 @@ Obiettivo: zona `familynet.fyi` descritta come codice, ricostruibile e versionat
 * Da importare: record DNS (`*` → `192.168.1.111`, futuro CAA S20), impostazioni zona, bucket R2 `familynet-backup`.
 * Token API: uno dedicato a OpenTofu, con permessi minimi (DNS Edit, Zone Read, R2 Edit per il bucket); **non** riusare quello di Caddy né quello di restic.
 * Stato (`terraform.tfstate`): può contenere dati sensibili → non in git in chiaro; OpenTofu supporta la **cifratura nativa dello stato** (blocco `encryption`), oppure backend S3 su un bucket R2 separato.
+* Opzionale (ex S20): token di Caddy limitato alla sola challenge ACME delegando `_acme-challenge` a una zona separata (`dns_challenge_override_domain`).
 * Token API Cloudflare (Caddy, restic): solo documentati, non gestiti da OpenTofu (eviterebbe di salvare segreti nello stato).
 * Dove gira: sul portatile, non sul NUC.
 

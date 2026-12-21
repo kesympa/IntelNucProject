@@ -219,6 +219,8 @@ Record DNS su Cloudflare (proxy **disattivato**, nuvola grigia):
 
 > ℹ️ **IP privato nel DNS pubblico.** Il record `*` → `192.168.1.111` è pubblico (rivela solo la subnet di casa; accettato). Router o reti ospiti con *DNS rebind protection* possono scartare la risposta: `*.familynet.fyi` non risolve → aggiungere un'eccezione per `familynet.fyi` su quel router, oppure usare gli indirizzi `*.burro-tarpon.ts.net`. Il router di casa attuale non lo blocca.
 
+Record CAA (2026-12-21, ex S20): `familynet.fyi CAA 0 issue "letsencrypt.org"` e `0 issuewild "letsencrypt.org"`. Cloudflare aggiunge automaticamente i CA del proprio Universal SSL (DigiCert, Google, SSL.com, Sectigo): normale. Verifica: `dig +short CAA familynet.fyi`.
+
 Certificato: un unico wildcard `*.familynet.fyi` Let's Encrypt, ottenuto e rinnovato da Caddy con challenge DNS-01 via API Cloudflare (nessuna porta esposta su Internet).
 
 Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Token → Custom token*
@@ -277,7 +279,7 @@ Secret=cloudflare_api_token
 [Service]
 Restart=always
 ```
-* `Network=host`: Caddy ascolta direttamente su 80/443 dell'host e raggiunge tutti i servizi su `127.0.0.1:<porta>` (compresi quadletman e Cockpit, vedi S21).
+* `Network=host`: Caddy ascolta direttamente su 80/443 dell'host e raggiunge tutti i servizi su `127.0.0.1:<porta>` (compresi quadletman e Cockpit). Rischio accettato (2026-12-21, ex S21): un Caddy compromesso arriverebbe alla pagina di login di quadletman, protetta da password. Scartati: Caddy su `pasta` (la mappatura del loopback dell'host espone comunque tutte le porte) e regola nftables per utente `qm-caddy` (tabella fuori da firewalld).
 * `proxy-conf`: volume quadletman a cartella (non Podman-managed) → modificabile da quadletman (*Files*). Contiene il `Caddyfile`.
 * `caddy-data`: certificati e chiavi ACME (non cancellare).
 
