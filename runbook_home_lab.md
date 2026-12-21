@@ -116,7 +116,7 @@ Servizio firewalld `samba` non usato (aprirebbe anche 137–139 NetBIOS).
 `systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`). Non va disabilitato: AdGuard ascolta solo su `192.168.1.111:53`, quindi non c'è conflitto.
 
 ### 1.6 Software host aggiuntivo
-* Repository `rpmfusion-nonfree` attivo; pacchetti `intel-media-driver`, `libva-utils` (driver VA-API Intel, non usati da Jellyfin che ha i propri nell'immagine — vedi S12).
+* Nessun repository di terze parti oltre a `quadletman` e `tailscale`. Rimossi il 2026-12-21 (ex S12): `intel-media-driver`, `libva-utils`, `rpmfusion-nonfree-release` + dipendenze inutilizzate (~200 MB). La transcodifica Quick Sync usa driver `iHD` e `ffmpeg` **interni all'immagine Jellyfin**; l'host fornisce solo kernel `i915`, firmware e `/dev/dri/renderD128`. Diagnostica: `vainfo` dentro il container (sez. 6).
 * Disattivati (2026-12-21, ex S11):
   ```bash
   sudo systemctl disable --now bluetooth ModemManager
@@ -317,8 +317,19 @@ quadletman → compartment `caddy` → *Volumes* → `proxy-conf` → *Files* �
 	acme_dns cloudflare {file./run/secrets/cloudflare_api_token}
 }
 
+# Header di sicurezza per tutti i servizi (S13)
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
 *.familynet.fyi {
 	encode
+	import security_headers
 
 	@jellyfin host jellyfin.familynet.fyi
 	handle @jellyfin {
@@ -346,10 +357,12 @@ quadletman → compartment `caddy` → *Volumes* → `proxy-conf` → *Files* �
 ```
 * `admin off`: nessuna API di amministrazione su `localhost:2019`; dopo ogni modifica si riavvia il servizio.
 * HTTP (porta 80) viene rediretto automaticamente su HTTPS.
+* `security_headers`: HSTS 1 anno su tutti i sottodomini (i browser rifiutano poi HTTP per `*.familynet.fyi`; nessun *preload*), `nosniff`, `Referrer-Policy`, header `Server` rimosso. Niente `Content-Security-Policy`/`X-Frame-Options` globali: romperebbero Jellyfin/Cockpit, che impostano i propri.
+* Formato: tab, controllato con `caddy fmt /etc/caddy/Caddyfile` (nessuna differenza = formattato).
 
 Modifica e applicazione (quadletman):
 1. Compartment `caddy` → *Volumes* → `proxy-conf` → *Files* → `Caddyfile` → modificare → *Save*.
-2. Container `caddy` → *Terminal* → `caddy validate --config /etc/caddy/Caddyfile` → deve rispondere `Valid configuration`.
+2. Container `caddy` → *Terminal* → `caddy fmt --overwrite /etc/caddy/Caddyfile` e `caddy validate --config /etc/caddy/Caddyfile` → deve rispondere `Valid configuration`.
 3. Container `caddy` → *Restart*.
 4. Container `caddy` → *Logs*: nessun `"level":"error"`.
 
@@ -414,6 +427,12 @@ Restart=always
 * Media in lettura/scrittura e Jellyfin `spc_t`: rischio accettato (2026-12-21, ex S8) per poter eliminare i contenuti dall'app Jellyfin. Alternativa documentata: bind `ro` + salvataggi interni (artwork, NFO, sottotitoli, testi) ed eventualmente `virt_use_samba` + confinamento `container_t`.
 * `AddDevice=/dev/dri/renderD128`: GPU Intel per transcodifica hardware. In Jellyfin → Dashboard → Playback → Transcoding: *Intel QuickSync (QSV)*, device `/dev/dri/renderD128`.
 * Dati: volumi `jellyfin-config` / `jellyfin-cache` in `/home/qm-jellyfin/.local/share/containers/storage/volumes/`.
+
+Verifica transcodifica hardware (Quick Sync), come `qm-jellyfin` (alias `qmu`, sez. 4):
+```bash
+cd / && qmu podman exec jellyfin-jellyfin /usr/lib/jellyfin-ffmpeg/vainfo --display drm --device /dev/dri/renderD128   # driver iHD + profili H.264/HEVC
+```
+Verificato 2026-12-21: encode H.264 Quick Sync 1080p di prova nel container riuscito dopo la rimozione dei driver dall'host.
 
 ### 6.1 Client: TV Samsung (Tizen, sideload) — installata 2026-12-21
 App non disponibile nello store per il modello → installazione in modalità sviluppatore dal portatile.

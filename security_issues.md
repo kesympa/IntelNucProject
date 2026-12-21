@@ -5,8 +5,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S12 | 🟢 Bassa | Pacchetti host non usati (RPM Fusion, `intel-media-driver`, `libva-utils`) |
-| S13 | 🟢 Bassa | Caddy senza HSTS/header di sicurezza; Caddyfile non formattato |
 | S14 | 🟢 Bassa | Porte 53–1023 utilizzabili da qualsiasi utente locale |
 | S15 | ⚪ Info | quadletman riempie il journal di messaggi `sudo`/`pam_systemd` |
 | S16 | 🟢 Bassa | Sblocco TPM legato solo a PCR 7 |
@@ -17,14 +15,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
-
-## S12 — Pacchetti host non usati
-* **Evidenza:** repo `rpmfusion-nonfree` attivo; `intel-media-driver`, `libva-utils` installati sull'host; Jellyfin usa i driver interni all'immagine.
-* **Correzione (da decidere):** rimuovere pacchetti e repository, oppure documentarne il motivo.
-
-## S13 — Caddy senza HSTS/header di sicurezza
-* **Evidenza:** risposte con solo `alt-svc`/`via`; log Caddy "Caddyfile input is not formatted".
-* **Correzione:** `header Strict-Transport-Security "max-age=31536000"` (+ `X-Content-Type-Options nosniff`, `Referrer-Policy`) nel blocco `*.familynet.fyi`; `caddy fmt --overwrite`.
 
 ## S14 — Porte 53–1023 utilizzabili da qualsiasi utente
 * **Evidenza:** `net.ipv4.ip_unprivileged_port_start=53`.
