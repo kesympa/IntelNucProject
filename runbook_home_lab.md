@@ -203,7 +203,7 @@ Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Toke
 
 ## 4. quadletman
 
-* Pacchetto: `quadletman-0.5.5-0.beta.1.fc42` dal repository `/etc/yum.repos.d/quadletman.repo` (canale **unstable**, `gpgcheck=1`), aggiornato da `dnf5-automatic` (vedi S5).
+* Pacchetto: `quadletman-0.5.5-0.beta.1.fc42` dal repository `/etc/yum.repos.d/quadletman.repo` (canale **unstable**, `gpgcheck=1`), aggiornato da `dnf5-automatic`. Rischio accettato (2026-12-21): si vuole sempre l'ultima versione; mitigazioni: firma GPG verificata, backup giornaliero di `quadletman.db` (sez. 12). In caso di aggiornamento difettoso: `sudo dnf history list quadletman` → `sudo dnf history undo <id>` (o `dnf downgrade` se la versione precedente è ancora nel repository) e, se serve, ripristino di `quadletman.db` da restic.
 * Servizio `quadletman.service`, utente `quadletman`; regole sudo in `/etc/sudoers.d/quadletman` (escalation a root con la password dell'utente che fa login nella web UI).
 * Database (fonte di verità dei compartment): `/var/lib/quadletman/quadletman.db`. Le unità in `~qm-*/.config/containers/systemd/` sono generate da quadletman: **modificare i container solo da quadletman**, non a mano.
 * `/etc/quadletman/quadletman.env`:

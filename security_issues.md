@@ -5,7 +5,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S5 | 🟠 Media | quadletman beta dal canale *unstable*, aggiornato in automatico, con privilegi root |
 | S6 | 🟠 Media | `/srv/media` sullo stesso filesystem di sistema |
 | S7 | 🟠 Media | Nessun avviso in caso di errori (aggiornamenti, certificati, rebuild) |
 | S8 | 🟠 Media | Jellyfin non confinato da SELinux (`spc_t`) con accesso in scrittura ai media |
@@ -24,11 +23,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
-
-## S5 — quadletman beta dal canale *unstable*
-* **Evidenza:** `quadletman-0.5.5-0.beta.1.fc42`; `/etc/yum.repos.d/quadletman.repo` → `.../packages/unstable/rpm/` (GPG attivo); `dnf5-automatic` applica tutti gli aggiornamenti; nel journal `sudo -u michaela sudo -S -- …` (escalation a root con la password dell'utente loggato); processo `unconfined_service_t`.
-* **Rischio:** un aggiornamento beta difettoso o compromesso viene installato in automatico su un componente con accesso root.
-* **Correzione:** escludere quadletman da `dnf5-automatic` e aggiornarlo a mano, oppure passare a un canale stabile quando disponibile; documentare le regole in `/etc/sudoers.d/quadletman`.
 
 ## S6 — `/srv/media` sullo stesso filesystem di sistema
 * **Evidenza:** `df` → unico filesystem `/` (236G, XFS); `/srv/media` ne fa parte.
