@@ -9,7 +9,6 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
-| 11 | Configurazione Cloudflare in OpenTofu | bassa | da fare |
 | 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
 | 13 | Disco esterno per i media | bassa | futuro |
 | 14 | Tema Jellyfin leggibile dalla TV | bassa | da fare |
@@ -91,17 +90,6 @@ Spostato in [network_findings.md](network_findings.md) N2.
 * Fatti: route `/32`, policy Tailscale (2026-12-20). N4/N5 accettati e documentati nel runbook. Resta: N2 (rimandato).
 * Si rivedono insieme voce per voce; ogni voce applicata o accettata viene rimossa dal file e il runbook aggiornato.
 * Questo punto si chiude quando `network_findings.md` non ha più voci aperte.
-
-## 11. Configurazione Cloudflare in OpenTofu
-
-Obiettivo: zona `familynet.fyi` descritta come codice, ricostruibile e versionata.
-* Strumento deciso: **OpenTofu** (`tofu`, open source, compatibile con il provider `cloudflare/cloudflare`); `cf-terraforming` per generare il codice e i blocchi `import` dalla configurazione esistente (output compatibile con OpenTofu).
-* Da importare: record DNS (`*` → `192.168.1.111`, futuro CAA S20), impostazioni zona, bucket R2 `familynet-backup`.
-* Token API: uno dedicato a OpenTofu, con permessi minimi (DNS Edit, Zone Read, R2 Edit per il bucket); **non** riusare quello di Caddy né quello di restic.
-* Stato (`terraform.tfstate`): può contenere dati sensibili → non in git in chiaro; OpenTofu supporta la **cifratura nativa dello stato** (blocco `encryption`), oppure backend S3 su un bucket R2 separato.
-* Opzionale (ex S20): token di Caddy limitato alla sola challenge ACME delegando `_acme-challenge` a una zona separata (`dns_challenge_override_domain`).
-* Token API Cloudflare (Caddy, restic): solo documentati, non gestiti da OpenTofu (eviterebbe di salvare segreti nello stato).
-* Dove gira: sul portatile, non sul NUC.
 
 ## 12. Avviso sull'uso di R2 (solo se gratuito)
 
