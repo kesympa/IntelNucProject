@@ -48,7 +48,7 @@ Scartate:
 ### N2 — Cambiare la subnet di casa
 Elimina il conflitto residuo della route `/32` (rete esterna con un proprio `.111`). Nuova subnet proposta: `192.168.47.0/24` (o `10.47.0.0/24`), NUC `.111`. In ordine:
 1. Router: IP LAN (es. `192.168.47.1`) e range DHCP; riservare `.111` al NUC
-2. NUC: IP statico su `eno1` (`nmcli con mod <conn> ipv4.addresses 192.168.47.111/24 ipv4.gateway 192.168.47.1`)
+2. NUC: IP statico su `eno1` e sul profilo Wi-Fi `home-wifi` (se creato) + variabili in `/usr/local/sbin/homelab-wifi`; prima: (`nmcli con mod <conn> ipv4.addresses 192.168.47.111/24 ipv4.gateway 192.168.47.1`)
 3. Cloudflare: record `*` → `192.168.47.111`
 4. Tailscale: `sudo tailscale set --advertise-routes=192.168.47.111/32` + approvare in console, togliere la vecchia route
 5. Policy Tailscale (runbook 2.1): sostituire `192.168.1.111/32` nei `grants`

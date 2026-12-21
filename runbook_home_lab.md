@@ -125,6 +125,20 @@ Il servizio `samba` apre 137–139 (NetBIOS) e 445.
   ```
   Wi-Fi (`wlp1s0`) lasciato attivo ma non connesso: riserva se il NUC viene spostato.
 
+### 1.7 Rete: cavo (attivo) e Wi-Fi (riserva)
+* Cavo: profilo `Wired connection 1` su `eno1`, IP statico `192.168.1.111/24`, gateway/DNS `192.168.1.1`, zona `FedoraServer` (`nmcli connection modify "Wired connection 1" connection.zone FedoraServer`).
+* Wi-Fi `wlp1s0` (Intel AC): radio attiva, nessuna connessione. Risparmio energetico Wi-Fi disattivato per tutti i profili: `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` (`wifi.powersave = 2`).
+* Passaggio al Wi-Fi mantenendo lo **stesso IP** (record Cloudflare, route Tailscale `/32`, porta DNS di AdGuard e `ssh fedora-srv` non cambiano) con `/usr/local/sbin/homelab-wifi`:
+  ```bash
+  sudo homelab-wifi prepare "<SSID>"   # crea il profilo home-wifi (IP 192.168.1.111, zona FedoraServer), chiede la password, non si connette
+  sudo homelab-wifi switch             # cavo giù, Wi-Fi su; se il router non risponde entro 90 s torna al cavo da solo
+  sudo homelab-wifi wired              # torna al cavo
+  sudo homelab-wifi status
+  journalctl -t homelab-wifi           # esito
+  ```
+* Mai cavo e Wi-Fi attivi insieme (stesso IP): lo script lascia sempre attivo un solo profilo.
+* La password Wi-Fi è in `/etc/NetworkManager/system-connections/home-wifi.nmconnection` (root, 0600), inclusa nel backup cifrato.
+
 ---
 
 ## 2. Tailscale

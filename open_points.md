@@ -15,6 +15,7 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 13 | Disco esterno per i media | bassa | futuro |
 | 14 | Tema Jellyfin leggibile dalla TV | bassa | da fare |
 | 15 | Gerarchia delle cartelle media | media | da decidere (prima del torrent) |
+| 16 | Spostamento del NUC su Wi-Fi | bassa | preparato, da eseguire se serve |
 
 ---
 
@@ -123,3 +124,17 @@ Obiettivo: essere avvisati prima di superare i 10 GB gratuiti (oggi ~0,1 GB usat
   * cartella per i download del torrent (es. `Download/incompleti`, `Download/completati`) separata dalle librerie, dentro `/srv/media` (quota, runbook 9.1)
 * Al termine: aggiornare le librerie in Jellyfin, verificare che gli spostamenti restino dentro `/srv/media` (stessa quota) e che i permessi `michaela:media` 2775 siano conservati.
 * Fonte: https://jellyfin.org/docs/general/server/media/movies · https://jellyfin.org/docs/general/server/media/shows
+
+## 16. Spostamento del NUC su Wi-Fi
+
+Preparato (2026-12-21, runbook 1.7): script `homelab-wifi`, risparmio energetico Wi-Fi disattivato, zona firewall esplicita sul profilo cablato. Radio verificata: 11 reti visibili, segnale migliore 100% a 540 Mbit/s.
+
+Al momento dello spostamento:
+1. `sudo homelab-wifi prepare "<SSID>"` (anche in anticipo, con il cavo ancora collegato)
+2. `sudo homelab-wifi switch` → ricollegarsi dopo ~1 min (`journalctl -t homelab-wifi`)
+3. Staccare il cavo e spostare il NUC; al riavvio parte il Wi-Fi da solo
+4. Verifiche: `https://*.familynet.fyi` da casa e via Tailscale, Samba, `dig @192.168.1.111`, `tailscale status`, notifica di prova (`homelab-notify`)
+5. Prova di streaming dalla TV con il contenuto più pesante (4K); se scatta: avvicinare il NUC al router o usare la banda 5 GHz
+6. Aggiornare runbook 1.7 (Wi-Fi attivo) e chiudere questo punto
+
+Con il cambio subnet (network_findings N2): aggiornare IP e gateway anche nel profilo `home-wifi` e le variabili `IP`/`GW`/`DNS` in `/usr/local/sbin/homelab-wifi`.
