@@ -5,39 +5,16 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S14 | 🟢 Bassa | Porte 53–1023 utilizzabili da qualsiasi utente locale |
-| S15 | ⚪ Info | quadletman riempie il journal di messaggi `sudo`/`pam_systemd` |
-| S16 | 🟢 Bassa | Sblocco TPM legato solo a PCR 7 |
 | S18 | 🟢 Bassa | Cockpit in ascolto su tutte le interfacce (`*:9090`) |
-| S19 | 🟢 Bassa | `tailscale0` senza zona firewalld esplicita |
 | S20 | 🟢 Bassa | Nessun record CAA; token Cloudflare con accesso a tutta la zona |
 | S21 | 🟢 Bassa | Caddy `Network=host` raggiunge i servizi di amministrazione su loopback |
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
 
-## S14 — Porte 53–1023 utilizzabili da qualsiasi utente
-* **Evidenza:** `net.ipv4.ip_unprivileged_port_start=53`.
-* **Rischio:** se Caddy è fermo, un altro utente/container locale potrebbe occupare 80/443.
-* **Correzione:** compromesso accettato per Caddy/AdGuard rootless → documentarlo nel runbook (1.3).
-
-## S15 — Rumore nel journal da quadletman
-* **Evidenza:** ~4 chiamate `sudo` al minuto con sessione browser aperta → avvisi `pam_systemd`.
-* **Correzione:** nessuna richiesta; solo da sapere (chiudere la scheda di quadletman quando non serve).
-
-## S16 — Sblocco TPM solo PCR 7
-* **Evidenza:** runbook 1.1 (`tpm2-pcrs=7`; `/etc/crypttab` non verificato senza root); Secure Boot attivo.
-* **Rischio:** con accesso fisico, avviando altro supporto firmato, la chiave può essere ottenuta.
-* **Correzione (da decidere):** aggiungere PIN TPM (`systemd-cryptenroll --tpm2-with-pin=yes`) o PCR aggiuntivi; oppure accettare il compromesso (sblocco senza intervento).
-
 ## S18 — Cockpit in ascolto su tutte le interfacce
 * **Evidenza:** `ss` → `*:9090`; `cockpit.socket` senza drop-in. Oggi bloccato solo dal firewall.
 * **Correzione:** drop-in `/etc/systemd/system/cockpit.socket.d/listen.conf` con `[Socket]` / `ListenStream=` / `ListenStream=127.0.0.1:9090` (Caddy e Tailscale Service usano già loopback).
-
-## S19 — `tailscale0` senza zona firewalld esplicita
-* **Evidenza:** `firewall-cmd --get-active-zones` → solo `FedoraServer: eno1`; `tailscale0` ricade implicitamente nella zona di default (filtraggio oggi coerente: 22/80/443/139/445 aperti, il resto chiuso).
-* **Rischio:** un cambio della zona di default allargherebbe silenziosamente l'accesso dalla tailnet.
-* **Correzione:** assegnare `tailscale0` a una zona esplicita (`FedoraServer` o zona dedicata `tailnet` con solo 22/443/445); non usare `trusted`.
 
 ## S20 — Nessun record CAA; token con accesso a tutta la zona
 * **Evidenza:** `dig CAA familynet.fyi` → vuoto. Il token Cloudflare può modificare ogni record di `familynet.fyi`.

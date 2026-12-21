@@ -74,6 +74,8 @@ luks-94506fd1-... UUID=94506fd1-... none discard,x-initrd.attach,tpm2-device=aut
 ```
 Backup header LUKS: `IntelNUCLurkBackup/luks-header-nvme0n1p3.img` (custodire offline).
 
+Sblocco legato solo a PCR 7 (stato Secure Boot), senza PIN: compromesso accettato (2026-12-21, ex S16) per avviare il server senza intervento. Con accesso fisico e un supporto avviabile firmato la chiave potrebbe essere estratta. Alternative non adottate: PIN TPM (`systemd-cryptenroll --tpm2-with-pin=yes`, richiede tastiera a ogni avvio) o PCR aggiuntivi (si rompono con gli aggiornamenti automatici del kernel).
+
 ### 1.2 SSH
 `/etc/ssh/sshd_config.d/`: `PubkeyAuthentication yes`, `PasswordAuthentication no`, `PermitRootLogin no`.
 
@@ -99,9 +101,9 @@ net.ipv6.conf.all.forwarding=1
 ```
 Applicare: `sudo sysctl --system`
 
-Nota: con `ip_unprivileged_port_start=53` qualsiasi utente locale può aprire porte 53–1023 (compromesso per Caddy/AdGuard rootless, vedi S14).
+Nota: con `ip_unprivileged_port_start=53` qualsiasi utente locale può aprire porte 53–1023 (es. occupare 80/443 se Caddy è fermo). Compromesso accettato (2026-12-21, ex S14) per Caddy/AdGuard rootless; se AdGuard venisse rimosso il valore può salire a 80.
 
-### 1.4 Firewall (zona `FedoraServer`, interfaccia `eno1`)
+### 1.4 Firewall (zona `FedoraServer`: `eno1`, `tailscale0`, Wi-Fi `home-wifi`)
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraServer --add-service={http,https,http3,dns,ssh}
 sudo firewall-cmd --permanent --zone=FedoraServer --add-port=445/tcp     # Samba solo SMB diretto (niente NetBIOS 137–139)
@@ -110,7 +112,10 @@ sudo firewall-cmd --reload
 sudo firewall-cmd --zone=FedoraServer --list-services
 ```
 Servizio firewalld `samba` non usato (aprirebbe anche 137–139 NetBIOS).
-`tailscale0` non ha una zona esplicita e ricade nella zona di default `FedoraServer` (stesse porte di `eno1`, vedi S19).
+`tailscale0` assegnata esplicitamente alla zona `FedoraServer` (stesse porte di `eno1`; ex S19):
+```bash
+sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && sudo firewall-cmd --reload
+```
 
 ### 1.5 DNS dell'host
 `systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`). Non va disabilitato: AdGuard ascolta solo su `192.168.1.111:53`, quindi non c'è conflitto.
@@ -226,6 +231,7 @@ Token Cloudflare (`caddy-nuc-dns01`): *My Profile → API Tokens → Create Toke
 
 * Pacchetto: `quadletman-0.5.5-0.beta.1.fc42` dal repository `/etc/yum.repos.d/quadletman.repo` (canale **unstable**, `gpgcheck=1`), aggiornato da `dnf5-automatic`. Rischio accettato (2026-12-21): si vuole sempre l'ultima versione; mitigazioni: firma GPG verificata, backup giornaliero di `quadletman.db` (sez. 12). In caso di aggiornamento difettoso: `sudo dnf history list quadletman` → `sudo dnf history undo <id>` (o `dnf downgrade` se la versione precedente è ancora nel repository) e, se serve, ripristino di `quadletman.db` da restic.
 * Servizio `quadletman.service`, utente `quadletman`; regole sudo in `/etc/sudoers.d/quadletman` (escalation a root con la password dell'utente che fa login nella web UI).
+* Con la web UI aperta quadletman esegue `sudo` circa 4 volte al minuto → avvisi `pam_systemd` nel journal: normale (ex S15); chiudere la scheda quando non serve.
 * Database (fonte di verità dei compartment): `/var/lib/quadletman/quadletman.db`, permessi **`600`** (`sudo chmod 600 /var/lib/quadletman/quadletman.db*`; gli utenti `qm-*` sono nel gruppo `quadletman`, quindi `640` non basterebbe; `-wal`/`-shm` ereditano i permessi; verificato dal controllo giornaliero, sez. 13). Le unità in `~qm-*/.config/containers/systemd/` sono generate da quadletman: **modificare i container solo da quadletman**, non a mano.
 * `/etc/quadletman/quadletman.env`:
   ```ini
