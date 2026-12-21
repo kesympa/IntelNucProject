@@ -5,7 +5,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S7 | 🟠 Media | Nessun avviso in caso di errori (aggiornamenti, certificati, rebuild) |
 | S8 | 🟠 Media | Jellyfin non confinato da SELinux (`spc_t`) con accesso in scrittura ai media |
 | S9 | 🟢 Bassa | `quadletman.db` leggibile da tutti gli utenti locali |
 | S10 | 🟢 Bassa | NetBIOS (`nmb`, porte 137–139) attivo e non necessario |
@@ -22,11 +21,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
-
-## S7 — Nessun avviso in caso di errori
-* **Evidenza:** `/etc/dnf/automatic.conf` → `emit_via = stdio`; nessun controllo su rinnovo certificati, rollback di `podman auto-update`, fallimento di `caddy-rebuild`.
-* **Rischio:** i problemi si scoprono solo quando un servizio non funziona.
-* **Correzione:** notifiche email o ntfy (emitter `dnf5-automatic`, `OnFailure=` sulle unità, webhook di quadletman).
 
 ## S8 — Jellyfin non confinato da SELinux
 * **Evidenza:** `ps -eZ` → `spc_t … jellyfin` (`SecurityLabelDisable=true`); `/srv/media` montato in lettura/scrittura.

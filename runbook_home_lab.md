@@ -668,7 +668,7 @@ File (tutti `root`, `0600`/`0700`):
 | `/etc/restic/r2.env` | `RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/familynet-backup`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION=auto` |
 | `/etc/restic/include.txt` | `/etc` · `/usr/local` · `/var/lib/quadletman` · `/var/backups/homelab-db` · `/home/qm-*` · `/home/michaela/.ssh` · `/var/lib/samba/private` |
 | `/etc/restic/exclude.txt` | immagini/storage container (`overlay*`, `libpod`, `db.sql`), `.cache`, `jellyfin-cache`, log Jellyfin, DB SQLite live (sostituiti dalle copie) |
-| `/usr/local/sbin/homelab-backup` | copia SQLite coerente di `quadletman.db` e `jellyfin.db` in `/var/backups/homelab-db` → `restic backup` → `forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune` → la domenica `check --read-data-subset=10%` |
+| `/usr/local/sbin/homelab-backup` | copia SQLite coerente di `quadletman.db` e `jellyfin.db` in `/var/backups/homelab-db` → `restic backup` → `forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune` → la domenica `check --read-data-subset=10%` → `touch /var/lib/homelab/last-backup-ok` (sez. 13) |
 | `/etc/systemd/system/homelab-backup.{service,timer}` | ogni giorno 03:30 (+0–15 min), `Persistent=true` (se il NUC era spento parte al boot), `Nice=19`, I/O idle |
 
 ```bash
@@ -688,3 +688,34 @@ restic restore latest --target /var/tmp/r --include /etc/samba/smb.conf   # ripr
 Ripristino completo su NUC nuovo (sintesi): Fedora + quadletman + restic → `restic restore latest --target /` dei percorsi necessari → copiare `/var/backups/homelab-db/quadletman.db` in `/var/lib/quadletman/` e `jellyfin.db` nel volume `jellyfin-config/_data/data/` → resync dei compartment da quadletman.
 
 Verifica (2026-12-20): primo backup 130 MB (104 MB in R2), `check` senza errori, ripristino di prova OK (`smb.conf` identico, `quadletman.db` e `jellyfin.db` integri, secret Caddy presenti). Esecuzione: 7 s, 3,3 s CPU, 85 MB RAM di picco.
+
+---
+
+## 13. Notifiche (ntfy)
+
+Notifiche push sul telefono tramite il servizio gratuito `ntfy.sh` (nessun account). App **ntfy** → *Subscribe to topic* → nome del topic in `/etc/homelab/ntfy.conf` (`sudo cat /etc/homelab/ntfy.conf`). I messaggi non contengono segreti; il nome del topic è l'unica protezione → non condividerlo.
+
+| File | Ruolo |
+|---|---|
+| `/etc/homelab/ntfy.conf` | `NTFY_URL=https://ntfy.sh/nuc-<casuale>` (root, 0600) |
+| `/usr/local/sbin/homelab-notify` | `homelab-notify "titolo" "messaggio" [priorità] [tag]` → `curl` verso ntfy |
+| `/etc/systemd/system/notify-failure@.service` | notifica "unità fallita" (priorità massima) |
+| `/etc/systemd/system/{homelab-backup,dnf5-automatic}.service.d/notify.conf` | `OnFailure=notify-failure@%n.service` → notifica immediata se falliscono |
+| `/usr/local/sbin/homelab-healthcheck` + `homelab-healthcheck.{service,timer}` | ogni giorno alle 09:00 (`Persistent=true`); notifica **solo** se trova problemi |
+
+Controlli giornalieri:
+* unità fallite del sistema e di tutti i compartment `qm-*` (comprende `podman-auto-update`, `caddy-rebuild`, healthcheck dei container);
+* quota `/srv/media` ≥ 90%;
+* disco di sistema ≥ 85%;
+* certificato `*.familynet.fyi` in scadenza entro 14 giorni (Caddy rinnova ~30 giorni prima);
+* nessun backup riuscito da oltre 4 giorni (`/var/lib/homelab/last-backup-ok`, aggiornato alla fine di `homelab-backup`).
+
+Prove:
+```bash
+sudo /usr/local/sbin/homelab-notify "NUC: test" "prova" 3                                   # notifica di prova
+sudo systemd-run --unit=t -p OnFailure=notify-failure@t.service.service /bin/false; sudo systemctl reset-failed t   # finta unità fallita
+sudo /usr/local/sbin/homelab-healthcheck                                                     # controllo manuale ("OK" se tutto bene)
+```
+Verifica 2026-12-21: notifica di prova inviata, notifica su unità fallita e allarme del controllo giornaliero funzionanti.
+
+Limite: se il NUC è spento o senza rete non arriva nulla (nessun "dead man's switch"); il controllo del backup segnala al primo avvio utile.

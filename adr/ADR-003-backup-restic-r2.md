@@ -35,5 +35,5 @@ Nessun backup (ex security_issues S3). Da proteggere solo configurazioni e dati 
 * Il provider vede solo dati cifrati, compresi i secret Podman.
 * La **password restic** (`/etc/restic/password`) va conservata fuori dal NUC (password manager): senza, il backup è illeggibile.
 * Credenziali R2 in `/etc/restic/r2.env` (root, 0600); se il NUC è compromesso l'attaccante può cancellare il bucket → accettato (in alternativa: token senza `delete` + regola di lifecycle, non necessario oggi).
-* Nessun avviso in caso di errore (security_issues S7): controllare periodicamente `systemctl status homelab-backup` o i risultati in Cockpit.
+* Avvisi: notifica ntfy se il backup fallisce o se non riesce da oltre 4 giorni (runbook 13, ex S7).
 * `/srv/media` non è protetto: perdita accettata o da gestire separatamente (open point 9).
