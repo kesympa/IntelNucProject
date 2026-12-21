@@ -5,7 +5,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 
 | ID | Gravità | Problema |
 |---|---|---|
-| S8 | 🟠 Media | Jellyfin non confinato da SELinux (`spc_t`) con accesso in scrittura ai media |
 | S9 | 🟢 Bassa | `quadletman.db` leggibile da tutti gli utenti locali |
 | S10 | 🟢 Bassa | NetBIOS (`nmb`, porte 137–139) attivo e non necessario |
 | S11 | 🟢 Bassa | Servizi desktop residui (Bluetooth, Wi-Fi, ModemManager, LLMNR) |
@@ -21,11 +20,6 @@ Gestione: ogni voce si discute insieme; una volta risolta (o accettata) si **rim
 | S22 | 🟢 Bassa | `ip_nonlocal_bind=1` globale |
 
 ---
-
-## S8 — Jellyfin non confinato da SELinux
-* **Evidenza:** `ps -eZ` → `spc_t … jellyfin` (`SecurityLabelDisable=true`); `/srv/media` montato in lettura/scrittura.
-* **Rischio:** se Jellyfin viene compromesso può modificare/cancellare i media (resta comunque rootless).
-* **Correzione:** mount `/srv/media` in sola lettura (open point 7).
 
 ## S9 — `quadletman.db` leggibile da tutti
 * **Evidenza:** `/var/lib/quadletman/quadletman.db` e `-wal` → `-rw-r--r--`.

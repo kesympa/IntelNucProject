@@ -390,7 +390,7 @@ Restart=always
 * Confinamento residuo: container **rootless** (utente `qm-jellyfin`), accesso solo ai propri volumi e ai file leggibili da tutti.
 * Boolean `virt_use_samba`: **off**, non pertinente (riguarda share CIFS montate da altri host, es. NAS) e non permette di togliere `SecurityLabelDisable`.
 * Alternativa scartata: etichetta `container_file_t` + `:z` + `samba_export_all_rw` → allenta SELinux su Samba (servizio esposto in LAN).
-* Hardening consigliato: bind `/srv/media` → `/media` in **sola lettura** (`ro`) da quadletman, con Jellyfin → Libraries: *Save artwork into media folders* e *NFO saver* disattivati.
+* Media in lettura/scrittura e Jellyfin `spc_t`: rischio accettato (2026-12-21, ex S8) per poter eliminare i contenuti dall'app Jellyfin. Alternativa documentata: bind `ro` + salvataggi interni (artwork, NFO, sottotitoli, testi) ed eventualmente `virt_use_samba` + confinamento `container_t`.
 * `AddDevice=/dev/dri/renderD128`: GPU Intel per transcodifica hardware. In Jellyfin → Dashboard → Playback → Transcoding: *Intel QuickSync (QSV)*, device `/dev/dri/renderD128`.
 * Dati: volumi `jellyfin-config` / `jellyfin-cache` in `/home/qm-jellyfin/.local/share/containers/storage/volumes/`.
 

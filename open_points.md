@@ -8,7 +8,6 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 10 | Risolvere le voci di rete in [network_findings.md](network_findings.md) (route `/32`, nuova subnet, policy Tailscale) | **alta** | in corso |
 | 3 | AdGuard Home: tenere (prova opt-in) o rimuovere | bassa | da decidere |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
-| 7 | Jellyfin: media in sola lettura (S8) | media | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
 | 11 | Configurazione Cloudflare in OpenTofu | bassa | da fare |
@@ -66,12 +65,6 @@ Spostato in [network_findings.md](network_findings.md) N2.
   ```bash
   cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 podman volume ls
   ```
-
-## 7. Jellyfin: media in sola lettura (S8)
-
-* Jellyfin → Dashboard → Libraries: disattivare *Save artwork into media folders* e i salvataggi NFO.
-* quadletman → `jellyfin` → bind `/srv/media` → `/media`: opzione `ro` → restart.
-* Aggiornare runbook 6.
 
 ## 8. `Containerfile` di Caddy modificabile da quadletman (opzionale)
 
