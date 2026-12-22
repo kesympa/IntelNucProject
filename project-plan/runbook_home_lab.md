@@ -311,6 +311,11 @@ cd / && qmu podman ps
 cd / && qmu podman logs -f jellyfin-jellyfin
 ```
 
+**Secret e regola sudo temporanea** (2026-12-22): con `/etc/sudoers.d/99-claude-temp` (`NOPASSWD`) attiva, **non creare né modificare secret da quadletman**. quadletman 0.5.5 invia a `sudo -S` la password dell'utente seguita dal valore; se sudo non la chiede, la password finisce come prima riga del secret. Togliere la regola, salvare il secret, poi rimetterla se serve. Verifica senza mostrare il valore (atteso `0` per un secret su una riga):
+```bash
+cd / && sudo -u qm-<nome> XDG_RUNTIME_DIR=/run/user/$(id -u qm-<nome>) podman exec <container> wc -l /run/secrets/<secret>
+```
+
 ---
 
 ## 5. Compartment `caddy` (reverse proxy)

@@ -39,16 +39,21 @@
 
 La parte più incerta: se non passa, il progetto si ferma qui.
 
-**Produce:** compartment `torrent` (utente `qm-torrent`), rete `torrent`, container `gluetun` con alias di rete `gluetun`.
+**Produce:** compartment `torrent` (utente `qm-torrent`), rete `torrent`, pod `vpn` con nome di rete `gluetun`, container `gluetun`.
 
-- [ ] **1. [U]** Account CyberGhost → sezione dei dispositivi → configurazione manuale per *Router / OpenVPN*. Scegliere un Paese in cui CyberGhost consente il torrent e il protocollo UDP. Conservare utente, password, `client.crt` e `client.key` nel password manager.
-- [ ] **2. [U]** quadletman → *New* compartment `torrent` → *Networks* → rete `torrent`.
-- [ ] **3. [U]** *Secrets*: creare `openvpn_user`, `openvpn_password`, `openvpn_clientcrt`, `openvpn_clientkey`. Certificato e chiave completi, dalle righe `BEGIN` a `END`. gluetun li legge da `/run/secrets/<nome>` senza altre variabili.
+> **Esito 2026-12-22:** collegamento riuscito (Zurigo, IP diverso da quello di casa). Emerso durante la prova:
+> * serve *Security label disable* su gluetun: SELinux blocca `/dev/net/tun`;
+> * i secret vanno salvati da quadletman **senza** la regola sudo temporanea (runbook 4);
+> * quadletman 0.5.5 non collega un container alla rete di un altro: si usa un **pod** con soli gluetun e qBittorrent;
+> * quadletman aggiunge da solo il nome del container come alias: lasciare **vuoto** il campo degli alias, altrimenti il nome non funziona.
+
+- [x] **1. [U]** Account CyberGhost → sezione dei dispositivi → configurazione manuale per *Router / OpenVPN*. Scegliere un Paese in cui CyberGhost consente il torrent e il protocollo UDP. Conservare utente, password, `client.crt` e `client.key` nel password manager.
+- [x] **2. [U]** quadletman → *New* compartment `torrent` → *Networks* → rete `torrent`.
+- [x] **3. [U]** *Secrets*: creare `openvpn_user`, `openvpn_password`, `openvpn_clientcrt`, `openvpn_clientkey`. Certificato e chiave completi, dalle righe `BEGIN` a `END`. gluetun li legge da `/run/secrets/<nome>` senza altre variabili.
 - [ ] **4. [U]** Container `gluetun`:
-  * immagine `docker.io/qmcgaw/gluetun:latest`, rete `torrent`, alias `gluetun`
-  * capability `NET_ADMIN`, device `/dev/net/tun`, i quattro secret
-  * variabili: `VPN_SERVICE_PROVIDER=cyberghost`, `SERVER_COUNTRIES=<Paese scelto>`, `HTTPPROXY=on`
-  * porta `127.0.0.1:8090:8090` (servirà a qBittorrent)
+  * immagine `docker.io/qmcgaw/gluetun:latest`, pod `vpn` (rete `torrent`, alias del pod `gluetun`, porta del pod `127.0.0.1:8090:8090`); nessun alias o porta sul container
+  * capability `CAP_NET_ADMIN`, device `/dev/net/tun`, *Security label disable*, i quattro secret
+  * variabili: `VPN_SERVICE_PROVIDER=cyberghost`, `SERVER_COUNTRIES=Switzerland`, `HTTPPROXY=on`
 - [ ] **5. [A]** Verifica del collegamento, senza stampare segreti:
   ```bash
   U=qm-torrent; ID=$(id -u $U); q(){ (cd / && sudo -u $U XDG_RUNTIME_DIR=/run/user/$ID "$@"); }
@@ -69,10 +74,10 @@ La parte più incerta: se non passa, il progetto si ferma qui.
   sudo find /srv/media -type d -exec setfacl -m d:u:qm-torrent:rwx {} +
   ```
 - [ ] **2. [U]** Container `qbittorrent`:
-  * immagine `lscr.io/linuxserver/qbittorrent:latest`, rete **`gluetun.container`**, nessuna porta propria
+  * immagine `lscr.io/linuxserver/qbittorrent:latest`, pod **`vpn`**, dipendenza (*depends on*) da `gluetun`, nessuna porta propria
   * volume `qbittorrent-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*
   * variabili `PUID=0`, `PGID=0`, `UMASK=002`, `WEBUI_PORT=8090`
-- [ ] **3. [A]** Controllare nella unit generata che qBittorrent dipenda da gluetun e si riavvii con lui. Se manca, aggiungere da quadletman `Requires=`, `After=` e `PartOf=` sul servizio di gluetun. Se quadletman non accetta la rete del container: pod con soli gluetun e qBittorrent.
+- [ ] **3. [A]** Controllare nella unit generata che qBittorrent dipenda da gluetun e si riavvii con lui. Attesi `Requires=` e `After=` su `gluetun.service`.
 - [ ] **4. [U]** Primo accesso con `ssh -L 8090:127.0.0.1:8090 fedora-srv` → `http://localhost:8090`. La password temporanea è nei log del container in quadletman: cambiarla subito.
 - [ ] **5. [U]** Impostazioni:
   * *Advanced* → interfaccia di rete **`tun0`**
@@ -93,7 +98,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 **Usa:** proxy `http://gluetun:8888`. **Produce:** `prowlarr:9696`.
 
-- [ ] **1. [U]** Container `prowlarr`: `lscr.io/linuxserver/prowlarr:latest`, rete `torrent`, alias `prowlarr`, porta `127.0.0.1:9696:9696`, volume `prowlarr-config` → `/config`.
+- [ ] **1. [U]** Container `prowlarr`: `lscr.io/linuxserver/prowlarr:latest`, rete `torrent`, porta `127.0.0.1:9696:9696`, volume `prowlarr-config` → `/config`.
 - [ ] **2. [U]** Primo accesso: autenticazione *Forms*, richiesta **sempre**.
 - [ ] **3. [U]** *Settings → Indexers* → proxy HTTP, host `gluetun`, porta `8888`, etichetta `vpn`.
 - [ ] **4. [U]** Aggiungere i siti pubblici scelti, **ognuno con l'etichetta `vpn`**; almeno uno con buona copertura italiana. Limitare a 3–5.
@@ -103,7 +108,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 **Usa:** `gluetun:8090`, `prowlarr:9696`, `/data`. **Produce:** `radarr:7878`, `sonarr:8989`, profili `Originale` e `Italiano`.
 
-- [ ] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, alias omonimi, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
+- [ ] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
 - [ ] **2. [U]** *Media Management* (opzioni avanzate visibili):
   * rinomina attiva; hard link attivi; spazio minimo `20480` MB; *Unmonitor Deleted* attivo
   * Radarr: cartella `{Movie CleanTitle} ({Release Year})`, file uguale
