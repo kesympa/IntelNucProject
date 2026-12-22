@@ -40,11 +40,54 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del runbook 9.2. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
 * Cartelle già pronte: `Download/incompleti` e `Download/completati` (runbook 9.2); i file finiti si spostano poi nelle librerie.
 
-## 13. Disco esterno per i media (futuro)
+## 18. Jellyfin: test sottotitoli e tracce audio multiple
 
-* Oggi `/srv/media` è limitato a 200 GB dalla quota XFS (runbook 9.1) sul disco di sistema da 238 GB.
-* Quando servirà più spazio: disco USB (meglio con alimentazione propria), eventualmente cifrato, montato su `/srv/media`.
-* Da prevedere: avvio di Jellyfin/Samba/torrent solo con disco montato (`RequiresMountsFor=`), cartella vuota non scrivibile se il disco manca, etichetta SELinux `samba_share_t`, spostamento dei media, rimozione della quota.
+* Preparare un file di prova con più tracce audio (es. ITA + ENG) e sottotitoli interni (SRT/ASS/PGS) ed esterni (`Film (Anno).it.srt`, `Film (Anno).en.forced.srt`).
+* Verificare da TV, browser e telefono:
+  * scelta della traccia audio e dei sottotitoli durante la riproduzione
+  * preferenze per utente (*Settings → Playback / Subtitles*: lingua audio e sottotitoli preferita, modalità sottotitoli)
+  * sottotitoli forzati e immagine (PGS): possono richiedere *burn-in* → transcodifica (verificare `(HW)` in Dashboard)
+  * download sottotitoli mancanti (plugin OpenSubtitles) e dove vengono salvati
+* Annotare nel runbook (sez. 6) le impostazioni scelte.
+
+## 22. Wake-on-LAN del NUC
+
+* Obiettivo: accendere il NUC a distanza (non è acceso 24/7).
+* Verificare:
+  * BIOS del NUC7: *Power → Wake on LAN from S4/S5* abilitato
+  * Linux: `ethtool eno1 | grep Wake-on` (atteso `g`); renderlo permanente con `nmcli connection modify "Wired connection 1" 802-3-ethernet.wake-on-lan magic`
+  * funziona **solo via cavo** (non con il Wi-Fi del punto 16)
+* Chi invia il "magic packet": serve un dispositivo acceso nella LAN (es. il portatile a casa: `wol <MAC>`; da fuori casa un dispositivo sempre acceso in tailnet o il router, se lo supporta — da verificare sul Vodafone Station 6).
+* Prova: spegnere il NUC, inviare il pacchetto, verificare avvio e sblocco TPM automatico.
+
+## 20. Actual Budget: server di prova e import dati
+
+* Obiettivo: provare **Actual Budget** (gestione budget personale, open source) self-hosted e importare dati reali.
+* Compartment `actual` con immagine `actualbudget/actual-server`, volume dati, porta `127.0.0.1:5006` → Caddy `budget.familynet.fyi`.
+* Prove di import: file della banca (CSV/OFX/QIF), eventuale export da altri strumenti (YNAB, ecc.); regole di categorizzazione.
+* Dati sensibili: password del server, backup incluso automaticamente (volume in `/home/qm-actual`, runbook 12); valutare la cifratura end-to-end integrata di Actual.
+* Al termine: decidere se tenerlo e documentarlo nel runbook.
+
+## 17. Diagramma di rete (Excalidraw / draw.io)
+
+* Obiettivo: un diagramma "carino" e leggibile della rete, da affiancare allo schema ASCII del runbook (0.1) e di ADR-002.
+* Contenuto: casa (router, NUC, TV, portatile), Tailscale (dispositivi, route `/32`, Services), Cloudflare (DNS, R2), Caddy e compartment, porte, flussi casa/fuori casa, backup e notifiche.
+* Strumenti: Excalidraw (stile a mano) o draw.io (diagrams.net, più formale); entrambi gratuiti e offline.
+* Salvare il sorgente (`.excalidraw` / `.drawio`) e un'esportazione `.svg`/`.png` in `Docs/diagrams/` (versionati in git).
+
+## 21. Integrazioni con Alexa
+
+* Da valutare cosa serve davvero (comandi vocali per Jellyfin? notifiche? domotica?).
+* Vincolo: le skill Alexa girano nel cloud Amazon e richiedono un endpoint **raggiungibile da Internet** → in contrasto con il design attuale (nessun servizio esposto, ADR-001/002).
+* Opzioni da esplorare: skill che passano da servizi cloud intermedi, esposizione mirata di un solo endpoint (es. Cloudflare Tunnel limitato), oppure nessuna integrazione.
+* Decidere solo dopo aver chiarito l'uso; eventuale nuovo ADR.
+
+## 19. Client Samba / file manager via web
+
+* Obiettivo: gestire i file di `/srv/media` (caricare, spostare, rinominare, eliminare) dal browser, senza client Samba.
+* Candidati: **File Browser** (`filebrowser/filebrowser`, leggero) o *FileBrowser Quantum*; in alternativa nessuno (Samba dal PC basta).
+* Se adottato: compartment dedicato con bind `/srv/media` (stessi permessi/gruppo `media`, nessun `:Z`), dietro Caddy (`files.familynet.fyi`), utenti propri; resta dentro la quota XFS.
+* Da decidere: utilità reale rispetto a Samba + rischio di un'altra interfaccia con accesso in scrittura ai media.
 
 ## 16. Spostamento del NUC su Wi-Fi
 
@@ -58,51 +101,8 @@ Al momento dello spostamento:
 5. Prova di streaming dalla TV con il contenuto più pesante (4K); se scatta: avvicinare il NUC al router o usare la banda 5 GHz
 6. Aggiornare runbook 1.7 (Wi-Fi attivo) e chiudere questo punto
 
-## 17. Diagramma di rete (Excalidraw / draw.io)
+## 13. Disco esterno per i media (futuro)
 
-* Obiettivo: un diagramma "carino" e leggibile della rete, da affiancare allo schema ASCII del runbook (0.1) e di ADR-002.
-* Contenuto: casa (router, NUC, TV, portatile), Tailscale (dispositivi, route `/32`, Services), Cloudflare (DNS, R2), Caddy e compartment, porte, flussi casa/fuori casa, backup e notifiche.
-* Strumenti: Excalidraw (stile a mano) o draw.io (diagrams.net, più formale); entrambi gratuiti e offline.
-* Salvare il sorgente (`.excalidraw` / `.drawio`) e un'esportazione `.svg`/`.png` in `Docs/diagrams/` (versionati in git).
-
-## 18. Jellyfin: test sottotitoli e tracce audio multiple
-
-* Preparare un file di prova con più tracce audio (es. ITA + ENG) e sottotitoli interni (SRT/ASS/PGS) ed esterni (`Film (Anno).it.srt`, `Film (Anno).en.forced.srt`).
-* Verificare da TV, browser e telefono:
-  * scelta della traccia audio e dei sottotitoli durante la riproduzione
-  * preferenze per utente (*Settings → Playback / Subtitles*: lingua audio e sottotitoli preferita, modalità sottotitoli)
-  * sottotitoli forzati e immagine (PGS): possono richiedere *burn-in* → transcodifica (verificare `(HW)` in Dashboard)
-  * download sottotitoli mancanti (plugin OpenSubtitles) e dove vengono salvati
-* Annotare nel runbook (sez. 6) le impostazioni scelte.
-
-## 19. Client Samba / file manager via web
-
-* Obiettivo: gestire i file di `/srv/media` (caricare, spostare, rinominare, eliminare) dal browser, senza client Samba.
-* Candidati: **File Browser** (`filebrowser/filebrowser`, leggero) o *FileBrowser Quantum*; in alternativa nessuno (Samba dal PC basta).
-* Se adottato: compartment dedicato con bind `/srv/media` (stessi permessi/gruppo `media`, nessun `:Z`), dietro Caddy (`files.familynet.fyi`), utenti propri; resta dentro la quota XFS.
-* Da decidere: utilità reale rispetto a Samba + rischio di un'altra interfaccia con accesso in scrittura ai media.
-
-## 20. Actual Budget: server di prova e import dati
-
-* Obiettivo: provare **Actual Budget** (gestione budget personale, open source) self-hosted e importare dati reali.
-* Compartment `actual` con immagine `actualbudget/actual-server`, volume dati, porta `127.0.0.1:5006` → Caddy `budget.familynet.fyi`.
-* Prove di import: file della banca (CSV/OFX/QIF), eventuale export da altri strumenti (YNAB, ecc.); regole di categorizzazione.
-* Dati sensibili: password del server, backup incluso automaticamente (volume in `/home/qm-actual`, runbook 12); valutare la cifratura end-to-end integrata di Actual.
-* Al termine: decidere se tenerlo e documentarlo nel runbook.
-
-## 21. Integrazioni con Alexa
-
-* Da valutare cosa serve davvero (comandi vocali per Jellyfin? notifiche? domotica?).
-* Vincolo: le skill Alexa girano nel cloud Amazon e richiedono un endpoint **raggiungibile da Internet** → in contrasto con il design attuale (nessun servizio esposto, ADR-001/002).
-* Opzioni da esplorare: skill che passano da servizi cloud intermedi, esposizione mirata di un solo endpoint (es. Cloudflare Tunnel limitato), oppure nessuna integrazione.
-* Decidere solo dopo aver chiarito l'uso; eventuale nuovo ADR.
-
-## 22. Wake-on-LAN del NUC
-
-* Obiettivo: accendere il NUC a distanza (non è acceso 24/7).
-* Verificare:
-  * BIOS del NUC7: *Power → Wake on LAN from S4/S5* abilitato
-  * Linux: `ethtool eno1 | grep Wake-on` (atteso `g`); renderlo permanente con `nmcli connection modify "Wired connection 1" 802-3-ethernet.wake-on-lan magic`
-  * funziona **solo via cavo** (non con il Wi-Fi del punto 16)
-* Chi invia il "magic packet": serve un dispositivo acceso nella LAN (es. il portatile a casa: `wol <MAC>`; da fuori casa un dispositivo sempre acceso in tailnet o il router, se lo supporta — da verificare sul Vodafone Station 6).
-* Prova: spegnere il NUC, inviare il pacchetto, verificare avvio e sblocco TPM automatico.
+* Oggi `/srv/media` è limitato a 200 GB dalla quota XFS (runbook 9.1) sul disco di sistema da 238 GB.
+* Quando servirà più spazio: disco USB (meglio con alimentazione propria), eventualmente cifrato, montato su `/srv/media`.
+* Da prevedere: avvio di Jellyfin/Samba/torrent solo con disco montato (`RequiresMountsFor=`), cartella vuota non scrivibile se il disco manca, etichetta SELinux `samba_share_t`, spostamento dei media, rimozione della quota.
