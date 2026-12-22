@@ -734,7 +734,7 @@ restic restore latest --target /var/tmp/r --include /etc/samba/smb.conf   # ripr
 ```
 
 Avviso di spesa Cloudflare (2026-12-22, ex open point 12): email quando il consumo a pagamento di **tutto l'account** supera 1, 2, 5 e 10 USD nel periodo di fatturazione. Creato da Cloudflare, gestito in `OpenTofu/cloudflare/notifications.tf`.
-* Arriva il giorno dopo e non blocca nulla. Non avvisa prima dei 10 GB gratuiti di R2 (gli avvisi sui GB richiedono un piano Professional); uso attuale ~0,1 GB.
+* Arriva il giorno dopo e non blocca nulla. Non avvisa prima dei 10 GB gratuiti di R2 (gli avvisi Cloudflare sui GB richiedono un piano Professional): per quello c'è la soglia di 5 GB nel controllo giornaliero del NUC (sez. 13). Uso attuale ~0,13 GB.
 * Soglie: il provider ne documenta una sola per avviso, quindi una modifica da OpenTofu potrebbe essere rifiutata.
 
 Ripristino completo su NUC nuovo (sintesi): Fedora + quadletman + restic → `restic restore latest --target /` dei percorsi necessari → copiare `/var/backups/homelab-db/quadletman.db` in `/var/lib/quadletman/` e `jellyfin.db` nel volume `jellyfin-config/_data/data/` → resync dei compartment da quadletman.
@@ -761,7 +761,8 @@ Controlli giornalieri:
 * disco di sistema ≥ 85%;
 * certificato `*.familynet.fyi` in scadenza entro 14 giorni (Caddy rinnova ~30 giorni prima);
 * nessun backup riuscito da oltre 4 giorni (`/var/lib/homelab/last-backup-ok`, aggiornato alla fine di `homelab-backup`);
-* permessi di `quadletman.db*` diversi da `600`.
+* permessi di `quadletman.db*` diversi da `600`;
+* backup su R2 ≥ 5 GB (`R2_MAX_GB` nello script; gratuiti 10 GB), oppure dimensione non leggibile. Misura i dati restic, non altri file eventualmente messi nel bucket.
 
 Prove:
 ```bash
