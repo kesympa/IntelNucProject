@@ -70,6 +70,7 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   ```bash
   sudo rm -rf /root/homelab-backup-20261219
   ```
+* Eliminare anche il backup del cambio subnet: `sudo rm -rf /root/homelab-subnet-backup`.
 * Verificare anche che il vecchio volume Podman `caddy-caddy-etc` non esista più:
   ```bash
   cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 podman volume ls

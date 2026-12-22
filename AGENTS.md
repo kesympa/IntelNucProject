@@ -16,14 +16,14 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 
 | Cosa | Dove |
 |---|---|
-| Configurazione attuale, comandi, verifiche | `Docs/runbook_home_lab.md` (fonte di verità) |
+| Configurazione attuale, comandi, verifiche | `Docs/project-plan/runbook_home_lab.md` (fonte di verità) |
+| Procedure passo passo | `Docs/runbook/` (`cambio-subnet.md` con lo script `homelab-subnet`) |
 | Decisioni e motivazioni | `Docs/adr/ADR-001…004` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin) |
-| Cosa resta da fare | `Docs/open_points.md` |
-| Revisione di rete | `Docs/network_findings.md` (nessuna voce aperta; esito e alternative valutate) |
-| Revisione di sicurezza | `Docs/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
+| Cosa resta da fare | `Docs/project-plan/open_points.md` |
+| Revisione di rete | `Docs/project-plan/network_findings.md` (nessuna voce aperta; esito e alternative valutate) |
+| Revisione di sicurezza | `Docs/project-plan/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
 | Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/`, `tailscale/` |
-| Quadlet di riferimento | `quadlets/` |
-| Obsoleto, non usare | `Docs/old/` |
+| Quadlet di riferimento | `Other/quadlets/` |
 
 ## 3. Regole di lavoro (concordate con l'utente)
 

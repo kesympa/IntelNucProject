@@ -1,6 +1,6 @@
 # Runbook Home-Lab — Intel NUC (Fedora Server)
 
-Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_points.md) · Problemi di sicurezza aperti: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md) · Decisioni: [ADR-001](adr/ADR-001-dns-record-pubblico.md), [ADR-002](adr/ADR-002-topologia-rete.md), [ADR-003](adr/ADR-003-backup-restic-r2.md), [ADR-004](adr/ADR-004-accesso-interfacce-amministrazione.md)
+Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_points.md) · Problemi di sicurezza aperti: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md) · Decisioni: [ADR-001](../adr/ADR-001-dns-record-pubblico.md), [ADR-002](../adr/ADR-002-topologia-rete.md), [ADR-003](../adr/ADR-003-backup-restic-r2.md), [ADR-004](../adr/ADR-004-accesso-interfacce-amministrazione.md)
 
 ## 0. Panoramica
 
@@ -72,7 +72,7 @@ Rete: `192.168.11.111` statico su `eno1`, gateway/DNS router `192.168.11.1`.
 ```text
 luks-94506fd1-... UUID=94506fd1-... none discard,x-initrd.attach,tpm2-device=auto,tpm2-pcrs=7
 ```
-Backup header LUKS: `IntelNUCLurkBackup/luks-header-nvme0n1p3.img` (custodire offline).
+Backup header LUKS: `Other/IntelNUCLurkBackup/luks-header-nvme0n1p3.img` (custodire offline).
 
 Sblocco legato solo a PCR 7 (stato Secure Boot), senza PIN: compromesso accettato (2026-12-21, ex S16) per avviare il server senza intervento. Con accesso fisico e un supporto avviabile firmato la chiave potrebbe essere estratta. Alternative non adottate: PIN TPM (`systemd-cryptenroll --tpm2-with-pin=yes`, richiede tastiera a ogni avvio) o PCR aggiuntivi (si rompono con gli aggiornamenti automatici del kernel).
 
@@ -219,7 +219,7 @@ Record DNS su Cloudflare (proxy **disattivato**, nuvola grigia):
 * Nessuna voce in `/etc/hosts` sui client.
 * Se in LAN il nome non risolve: nel router disattivare/derogare la "DNS rebind protection" per `familynet.fyi`.
 
-> ℹ️ **Subnet di casa `192.168.11.0/24`** (dal 2026-12-22, prima `192.168.1.0/24`): scelta poco comune per evitare conflitti con le reti esterne. Se una rete fuori casa usasse proprio `192.168.11.111`, usare gli indirizzi Tailscale (`https://cockpit.burro-tarpon.ts.net`, `https://quadletman.burro-tarpon.ts.net`). Per cambiarla di nuovo: aggiungere il nuovo IP al NUC **prima** di toccare il router, poi `nuc_lan_ip` in `OpenTofu/tailscale/nuc.tf`, record `*` in `OpenTofu/cloudflare/dns.tf`, `PublishPort` di AdGuard, riavvio.
+> ℹ️ **Subnet di casa `192.168.11.0/24`** (dal 2026-12-22, prima `192.168.1.0/24`): scelta poco comune per evitare conflitti con le reti esterne. Se una rete fuori casa usasse proprio `192.168.11.111`, usare gli indirizzi Tailscale (`https://cockpit.burro-tarpon.ts.net`, `https://quadletman.burro-tarpon.ts.net`). Per cambiarla di nuovo: [cambio-subnet.md](../runbook/cambio-subnet.md).
 
 > ℹ️ **IP privato nel DNS pubblico.** Il record `*` → `192.168.11.111` è pubblico (rivela solo la subnet di casa; accettato). Router o reti ospiti con *DNS rebind protection* possono scartare la risposta: `*.familynet.fyi` non risolve → aggiungere un'eccezione per `familynet.fyi` su quel router, oppure usare gli indirizzi `*.burro-tarpon.ts.net`. Il router di casa attuale non lo blocca.
 
@@ -736,7 +736,7 @@ curl -sI https://quadletman.burro-tarpon.ts.net | head -1
 
 ## 12. Backup (restic → Cloudflare R2)
 
-Decisione: [ADR-003](adr/ADR-003-backup-restic-r2.md). Unico strumento nativo aggiunto; nessun processo residente.
+Decisione: [ADR-003](../adr/ADR-003-backup-restic-r2.md). Unico strumento nativo aggiunto; nessun processo residente.
 
 ```bash
 sudo dnf install -y restic

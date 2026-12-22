@@ -4,7 +4,7 @@
 
 * **Stato:** accettata (applicata 2026-12-20) · modificata 2026-12-21: contesto completato (idea iniziale, topologia finale), nessun cambio di decisione
 * **Data:** 2026-12-20
-* **Correlati:** [runbook 0.1, 2](../runbook_home_lab.md) · [network_findings.md](../network_findings.md) · [ADR-001](ADR-001-dns-record-pubblico.md) (DNS) · [ADR-004](ADR-004-accesso-interfacce-amministrazione.md) (interfacce di amministrazione)
+* **Correlati:** [runbook 0.1, 2](../project-plan/runbook_home_lab.md) · [network_findings.md](../project-plan/network_findings.md) · [ADR-001](ADR-001-dns-record-pubblico.md) (DNS) · [ADR-004](ADR-004-accesso-interfacce-amministrazione.md) (interfacce di amministrazione)
 
 Questo ADR descrive il quadro complessivo della rete; ADR-001 e ADR-004 approfondiscono DNS e interfacce di amministrazione.
 

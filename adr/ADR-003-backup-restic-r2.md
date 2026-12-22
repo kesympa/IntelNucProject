@@ -2,7 +2,7 @@
 
 * **Stato:** accettata (applicata 2026-12-20)
 * **Data:** 2026-12-20
-* **Correlati:** [runbook 12](../runbook_home_lab.md) · [ADR-001](ADR-001-dns-record-pubblico.md)
+* **Correlati:** [runbook 12](../project-plan/runbook_home_lab.md) · [ADR-001](ADR-001-dns-record-pubblico.md)
 
 ## Contesto
 

@@ -18,7 +18,7 @@ Gestione: come per [security_issues.md](security_issues.md) — ogni voce si riv
 
 ## Decisione (2026-12-20): route `/32` + nuova subnet + policy Tailscale minima
 
-Dettaglio motivato: [ADR-001](adr/ADR-001-dns-record-pubblico.md) (DNS) · [ADR-002](adr/ADR-002-topologia-rete.md) (accesso remoto).
+Dettaglio motivato: [ADR-001](../adr/ADR-001-dns-record-pubblico.md) (DNS) · [ADR-002](../adr/ADR-002-topologia-rete.md) (accesso remoto).
 
 | Dispositivo | Risoluzione `*.familynet.fyi` | Percorso |
 |---|---|---|
@@ -41,6 +41,6 @@ Scartate:
 
 ## Voci aperte
 
-Nessuna. N2 chiuso il 2026-12-22: subnet di casa `192.168.11.0/24`, NUC `192.168.11.111` (runbook 1.7 e 3).
+Nessuna. N2 chiuso il 2026-12-22: subnet di casa `192.168.11.0/24`, NUC `192.168.11.111` (runbook 1.7 e 3). Verificato dopo il riavvio: HTTPS, DNS, Tailscale, accesso da fuori casa, backup e notifiche. Procedura per rifarlo: [cambio-subnet.md](../runbook/cambio-subnet.md).
 
 Fonti: https://tailscale.com/kb/1019/subnets · https://tailscale.com/kb/1054/dns · https://tailscale.com/kb/1324/grants · https://tailscale.com/kb/1552/tailscale-services · https://www.rfc-editor.org/rfc/rfc1918

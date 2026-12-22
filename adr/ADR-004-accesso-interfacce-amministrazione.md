@@ -2,7 +2,7 @@
 
 * **Stato:** accettata
 * **Data:** 2026-12-21
-* **Correlati:** [runbook 2.1, 4, 5, 8](../runbook_home_lab.md) · [ADR-002](ADR-002-topologia-rete.md) · security_issues S4 (chiuso da questa decisione), S18
+* **Correlati:** [runbook 2.1, 4, 5, 8](../project-plan/runbook_home_lab.md) · [ADR-002](ADR-002-topologia-rete.md) · security_issues S4 (chiuso da questa decisione), S18
 
 ## Contesto
 
