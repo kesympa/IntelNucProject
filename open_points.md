@@ -20,6 +20,7 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 20 | Actual Budget: server di prova e import dati | media | da provare |
 | 21 | Integrazioni con Alexa | bassa | da valutare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
+| 23 | Configurazione Tailscale in OpenTofu | media | da fare |
 
 ---
 
@@ -188,3 +189,15 @@ Con il cambio subnet (network_findings N2): aggiornare IP e gateway anche nel pr
   * funziona **solo via cavo** (non con il Wi-Fi del punto 16)
 * Chi invia il "magic packet": serve un dispositivo acceso nella LAN (es. il portatile a casa: `wol <MAC>`; da fuori casa un dispositivo sempre acceso in tailnet o il router, se lo supporta — da verificare sul Vodafone Station 6).
 * Prova: spegnere il NUC, inviare il pacchetto, verificare avvio e sblocco TPM automatico.
+
+## 23. Configurazione Tailscale in OpenTofu
+
+* Obiettivo: come per Cloudflare, la parte "console" di Tailscale come codice (riepilogo attuale: `AGENTS.md` sez. 5, runbook sez. 2).
+* Provider ufficiale `tailscale/tailscale`. Candidati:
+  * `tailscale_acl`: policy (tagOwners, grants) → import della policy attuale, poi modifiche solo dal codice
+  * `tailscale_device_tags` (`tag:server`), `tailscale_device_subnet_routes` (`192.168.1.111/32`), `tailscale_device_key` (scadenza chiave disattivata)
+  * Tailscale Services (`svc:cockpit`, `svc:quadletman`): verificare se il provider li supporta; altrimenti restano manuali e documentati
+* Restano **fuori** da OpenTofu: i comandi sul nodo (`tailscale up/set/serve`) → runbook sez. 2.
+* Dove: cartella `tailscale/` nel repository `cloudflare/` (rinominandolo, es. `infra`) oppure repository separato; stessa impostazione: stato cifrato versionato, hook pre-commit, segreti in `~/.config/…`.
+* Credenziali: **OAuth client** Tailscale con soli scope necessari (policy file, devices) invece di una API key personale (che scade dopo al massimo 90 giorni).
+* Verifica: dopo l'import `tofu plan` senza modifiche; test di accesso admin/membro come in runbook 2.1.
