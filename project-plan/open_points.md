@@ -5,7 +5,6 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
-| 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
 | 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
 | 13 | Disco esterno per i media | bassa | futuro |
 | 14 | Tema Jellyfin leggibile dalla TV | bassa | da fare |
@@ -43,11 +42,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * verifiche: IP pubblico visto dal container = server CyberGhost; con gluetun fermo qBittorrent senza rete; nessun DNS leak
 * Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del punto 15. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
 * Opzionale: cartelle `downloads/incomplete` e `downloads/complete`, libreria Jellyfin che punta a `complete`.
-
-## 8. `Containerfile` di Caddy modificabile da quadletman (opzionale)
-
-* Oggi è in `/home/qm-caddy/build/` (fuori dai volumi, modificabile solo da terminale).
-* Opzione: creare in `caddy` un volume quadletman a cartella `build` (non montato nei container), spostarci `Containerfile` e `rebuild.sh`, aggiornare `podman build ... <percorso>` in `rebuild.sh` e `ExecStart` in `caddy-rebuild.service`.
 
 ## 12. Avviso sull'uso di R2 (solo se gratuito)
 

@@ -299,7 +299,7 @@ Restart=always
 * `caddy-data`: certificati e chiavi ACME (non cancellare).
 
 ### 5.1 Immagine con plugin Cloudflare
-`/home/qm-caddy/build/Containerfile`:
+quadletman → compartment `caddy` → *Locally Built Images* → `caddy-cloudflare` (tag `localhost/caddy-cloudflare:latest`) → *Edit*. Su disco: `/home/qm-caddy/builds/caddy-cloudflare/Containerfile`, scritto da quadletman (non modificarlo a mano).
 ```dockerfile
 FROM docker.io/library/caddy:builder AS builder
 RUN xcaddy build --with github.com/caddy-dns/cloudflare
@@ -307,7 +307,8 @@ RUN xcaddy build --with github.com/caddy-dns/cloudflare
 FROM docker.io/library/caddy:latest
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 ```
-Il `Containerfile` sta nella home di `qm-caddy`, fuori dai volumi: **non** è modificabile da quadletman (solo terminale: `sudo vi /home/qm-caddy/build/Containerfile`).
+* Salvare **non** ricostruisce l'immagine: lo fa il rebuild mensile o quello manuale (sotto, ~3 minuti). Se la build fallisce Caddy resta sull'immagine attuale.
+* ⚠️ Nel container `caddy` lasciare l'immagine `localhost/caddy-cloudflare:latest` e **non** selezionare la build: quadletman 0.5.5 creerebbe una dipendenza da `caddy-cloudflare.service`, mentre Podman genera `caddy-cloudflare-build.service` (Caddy probabilmente non partirebbe), e la build girerebbe a ogni avvio.
 
 Immagine costruita in locale perché i plugin Caddy vanno compilati nel binario (l'immagine ufficiale non ha provider DNS); usa solo immagini ufficiali `caddy` + sorgente del plugin.
 
@@ -634,7 +635,7 @@ cd / && sudo -u qm-jellyfin XDG_RUNTIME_DIR=/run/user/984 podman auto-update --d
 set -eu
 IMG=localhost/caddy-cloudflare:latest
 old=$(podman image inspect -f '{{.Id}}' "$IMG" 2>/dev/null || true)
-podman build --pull=newer -t "$IMG" "$HOME/build"
+podman build --pull=newer -t "$IMG" "$HOME/builds/caddy-cloudflare"
 new=$(podman image inspect -f '{{.Id}}' "$IMG")
 if [ "$old" != "$new" ]; then
     systemctl --user restart caddy.service
