@@ -2,11 +2,11 @@
 
 > **Per gli agenti:** SKILL RICHIESTA: superpowers:executing-plans (oppure superpowers:subagent-driven-development), un'attività alla volta. Avanzamento con le caselle `- [ ]`.
 
-**Obiettivo:** chiedere un film o una serie in Seerr e trovarlo in Jellyfin, scaricato solo attraverso CyberGhost.
+**Obiettivo:** aggiungere un film o una serie in Radarr/Sonarr e trovarlo in Jellyfin, scaricato solo attraverso CyberGhost.
 
 **Architettura:** un compartment quadletman `torrent` con sei container su una rete interna. qBittorrent non ha una rete propria: usa quella di gluetun. Radarr e Sonarr collegano i file finiti nelle librerie di Jellyfin.
 
-**Tecnologie:** quadletman 0.5.5, Podman rootless 6.2, gluetun, linuxserver/{qbittorrent,prowlarr,radarr,sonarr}, Seerr, Caddy, restic, ntfy.
+**Tecnologie:** quadletman 0.5.5, Podman rootless 6.2, gluetun, linuxserver/{qbittorrent,prowlarr,radarr,sonarr}, Caddy, restic, ntfy.
 
 **Progetto:** [torrent_project.md](torrent_project.md) (approvato il 2026-12-22)
 
@@ -23,7 +23,7 @@
 * Una verifica fallita ferma il piano: si corregge o si decide insieme.
 * Commit solo locali, mai `git push`.
 
-**Porte host** (`127.0.0.1`): qBittorrent `8090`, Radarr `7878`, Sonarr `8989`, Prowlarr `9696`, Seerr `5055`.
+**Porte host** (`127.0.0.1`): qBittorrent `8090`, Radarr `7878`, Sonarr `8989`, Prowlarr `9696`.
 
 ## Situazioni critiche da provare
 
@@ -144,24 +144,20 @@ La parte più incerta: se non passa, il progetto si ferma qui.
   * film eliminato da Jellyfin: non più seguito in Radarr, nessun nuovo download
   * spazio minimo portato temporaneamente sopra lo spazio libero: nuovo download rifiutato; poi ripristinare `20480`
 
-### Attività 5: Seerr e indirizzi
+### Attività 5: indirizzi
 
-**Usa:** tutti i servizi precedenti.
+> **Seerr rimandato** (2026-12-22, scelta dell'utente): si usano direttamente Radarr e Sonarr. Da riconsiderare se serve una pagina più semplice o una ricerca unica. Overseerr e Jellyseerr sono i progetti precedenti, ora uniti in Seerr. Da provare prima: scelta di cartella e profilo per ogni richiesta; `Bestiette` escluso.
 
-- [ ] **1. [U]** Container `seerr`: `ghcr.io/seerr-team/seerr:latest`, rete `torrent`, porta `127.0.0.1:5055:5055`, volume `seerr-config` → `/app/config`, *init* attivo. Il processo usa l'UID 1000 del container: se non può scrivere, correggere il proprietario del volume da quadletman.
-- [ ] **2. [U]** Configurazione: accesso con `Admin` di Jellyfin su `https://jellyfin.familynet.fyi`; librerie sincronizzate; Radarr `radarr:7878` e Sonarr `sonarr:8989`, predefiniti `Originale` + `/data/Adulti/Film` e `/data/Adulti/Serie`, cartella anime `/data/Adulti/Anime`.
-- [ ] **3. [U]** Importare solo l'utente `Adulti`; disattivare l'accesso automatico dei nuovi utenti Jellyfin; dare ad `Adulti` l'approvazione automatica e la scelta avanzata della richiesta, se presente.
-- [ ] **4. [U+A]** Verificare che nella richiesta si scelgano cartella e profilo. Se non è possibile: titoli per bambini solo da Radarr/Sonarr, annotarlo nel runbook.
-- [ ] **5. [U]** Caddyfile (procedura runbook 5.4): blocchi `torrent`→`8090`, `prowlarr`→`9696`, `radarr`→`7878`, `sonarr`→`8989`, `seerr`→`5055`. `caddy validate`, poi riavvio.
-- [ ] **6. [A]** Ogni indirizzo `https://<nome>.familynet.fyi` mostra un login e non i dati; `Bestiette` non entra in Seerr; Jellyfin e Cockpit rispondono ancora.
-- [ ] **7. [U]** Prova completa dal telefono: richiesta in Seerr → notifica → visione in TV. Durante un altro download, la riproduzione resta fluida.
+- [x] **1. [A]** Caddyfile: blocchi `torrent`→`8090`, `radarr`→`7878`, `sonarr`→`8989`, `prowlarr`→`9696` (originale in `/root/Caddyfile-prima-arr-20261222`).
+- [x] **2. [A]** Ogni indirizzo `https://<nome>.familynet.fyi` mostra un login e non i dati; Jellyfin e Cockpit rispondono ancora.
+- [ ] **3. [U]** Prova completa dal telefono: titolo aggiunto in Radarr → notifica → visione in TV. Durante un altro download, la riproduzione resta fluida.
 
 ### Attività 6: backup, controlli, documentazione
 
 **Modifica:** `/usr/local/sbin/homelab-backup`, `/usr/local/sbin/homelab-healthcheck`, `/etc/restic/exclude.txt` (copia degli originali in `/root` prima); `Docs/`.
 
-- [ ] **1. [A]** `homelab-backup`: aggiungere `snap` per i database di Radarr, Sonarr, Prowlarr e Seerr, solo se esistono; escludere i database in uso, `MediaCover` e i log.
-- [ ] **2. [A]** Backup manuale: atteso `Result=success`; `restic ls latest` mostra i quattro database; le copie superano `pragma integrity_check`; dimensione su R2 ancora sotto 5 GB.
+- [ ] **1. [A]** `homelab-backup`: aggiungere `snap` per i database di Radarr, Sonarr e Prowlarr, solo se esistono; escludere i database in uso, `MediaCover` e i log.
+- [ ] **2. [A]** Backup manuale: atteso `Result=success`; `restic ls latest` mostra i tre database; le copie superano `pragma integrity_check`; dimensione su R2 ancora sotto 5 GB.
 - [ ] **3. [A]** `homelab-healthcheck`: un controllo nuovo (lo spazio è già coperto da `homelab-spazio`, runbook 13): (8) se il compartment è attivo, IP di qBittorrent uguale a quello di casa oppure non leggibile. Provarlo con gluetun fermo: la notifica arriva; poi `OK`.
 - [ ] **4. [A]** Attivare `podman-auto-update.timer` per `qm-torrent` (runbook 5.4). Forzare un aggiornamento o un riavvio di gluetun: qBittorrent torna in rete da solo.
 - [ ] **5. [A]** Documenti: nuova sezione del runbook *Compartment `torrent`*; aggiornare 5.3, 5.4 (porte), 9.2 (nomi), 12, 13; `ADR-006` con opzioni e decisione; chiudere l'open point 1; aggiornare `AGENTS.md`. Commit in `Docs/`.
@@ -173,4 +169,4 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 ```bash
 sudo find /srv/media -user qm-torrent -exec chown michaela:media {} +
 ```
-Poi: togliere i cinque blocchi dal Caddyfile, eliminare il compartment `torrent` da quadletman, `sudo setfacl -R -x u:qm-torrent,d:u:qm-torrent /srv/media`, ripristinare gli script dalle copie in `/root`, revocare la chiave API `arr` in Jellyfin e la configurazione in CyberGhost.
+Poi: togliere i quattro blocchi dal Caddyfile, eliminare il compartment `torrent` da quadletman, `sudo setfacl -R -x u:qm-torrent,d:u:qm-torrent /srv/media`, ripristinare gli script dalle copie in `/root`, revocare la chiave API `arr` in Jellyfin e la configurazione in CyberGhost.

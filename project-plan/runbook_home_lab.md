@@ -411,6 +411,26 @@ quadletman → compartment `caddy` → *Volumes* → `proxy-conf` → *Files* �
 		}
 	}
 
+	@torrent host torrent.familynet.fyi
+	handle @torrent {
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	@radarr host radarr.familynet.fyi
+	handle @radarr {
+		reverse_proxy 127.0.0.1:7878
+	}
+
+	@sonarr host sonarr.familynet.fyi
+	handle @sonarr {
+		reverse_proxy 127.0.0.1:8989
+	}
+
+	@prowlarr host prowlarr.familynet.fyi
+	handle @prowlarr {
+		reverse_proxy 127.0.0.1:9696
+	}
+
 	handle {
 		abort
 	}
@@ -429,7 +449,7 @@ Modifica e applicazione (quadletman):
 
 ### 5.4 Aggiungere un nuovo servizio (tutto da quadletman)
 Esempio: `photos.familynet.fyi`, porta host `<PORTA>`.
-Porte host già usate: 22, 80, 443, 445, 8080, 8096, 9090, 41641/udp (Tailscale).
+Porte host già usate: 22, 80, 443, 445, 7878, 8080, 8090, 8096, 8989, 9090, 9696, 41641/udp (Tailscale).
 
 1. **Compartment** — quadletman → *New* compartment (es. `immich`) → container:
    * Ports: `127.0.0.1:<PORTA>:<PORTA_CONTAINER>` (solo loopback)

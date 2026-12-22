@@ -54,7 +54,7 @@ Un solo compartment `torrent` (utente `qm-torrent`), rete interna comune.
 | Prowlarr | siti di ricerca per Radarr e Sonarr | no | `prowlarr.familynet.fyi` |
 | Radarr | film: cerca, sceglie, rinomina, archivia | sì | `radarr.familynet.fyi` |
 | Sonarr | lo stesso per serie e anime | sì | `sonarr.familynet.fyi` |
-| Seerr | pagina semplice per chiedere i titoli | no | `seerr.familynet.fyi` |
+| Seerr (**rimandato**, 2026-12-22) | pagina semplice per chiedere i titoli | no | `seerr.familynet.fyi` |
 
 Byparr (siti con controlli anti-bot) solo se un sito lo richiede.
 
@@ -123,7 +123,7 @@ Ogni fase si ferma se la verifica non passa.
 1. **Prova della VPN** (usa e getta): gluetun rootless si collega a CyberGhost. È il punto più incerto (`NET_ADMIN`, `/dev/net/tun`, SELinux). Se non funziona ci si ferma e si decide insieme: nessun ripiego automatico su container con privilegi di root.
 2. **qBittorrent + gluetun**, con un torrent libero di prova (es. immagine Fedora).
 3. **Prowlarr, Radarr, Sonarr**, prima un film e una serie per `Adulti`, poi uno per `Bestiette`.
-4. **Seerr**.
+4. **Seerr**: rimandato, si usano Radarr e Sonarr direttamente.
 5. **Chiusura**: copia coerente dei database delle nuove applicazioni nel backup restic (`/home/qm-*` è già incluso), controlli nell'healthcheck, runbook, ADR.
 
 **Ritorno indietro:** riassegnare i file scaricati a `michaela:media`, poi eliminare il compartment `torrent`, i blocchi in Caddy e l'ACL. Jellyfin e i file esistenti non dipendono da questo progetto.
@@ -132,7 +132,7 @@ Ogni fase si ferma se la verifica non passa.
 
 * IP visto da qBittorrent = CyberGhost, diverso da quello di casa; nessun DNS leak.
 * gluetun fermo, riavviato, e dopo un riavvio del NUC: qBittorrent **mai** in rete senza VPN, e torna a funzionare da solo.
-* Un film chiesto in Seerr arriva in Jellyfin con nome corretto, visibile solo all'account giusto, con notifica ntfy.
+* Un film aggiunto in Radarr arriva in Jellyfin con nome corretto, visibile solo all'account giusto, con notifica ntfy.
 * Hard link: spazio occupato una sola volta; file modificabili da Samba ed eliminabili da Jellyfin.
 * Streaming fluido durante un download.
 
