@@ -20,7 +20,7 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 20 | Actual Budget: server di prova e import dati | media | da provare |
 | 21 | Integrazioni con Alexa | bassa | da valutare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
-| 23 | Configurazione Tailscale in OpenTofu | media | da fare |
+| 23 | Configurazione Tailscale in OpenTofu | **alta** (prima di N2) | codice scritto, import da eseguire |
 
 ---
 
@@ -196,8 +196,8 @@ Con il cambio subnet (network_findings N2): aggiornare IP e gateway anche nel pr
 * Provider ufficiale `tailscale/tailscale`. Candidati:
   * `tailscale_acl`: policy (tagOwners, grants) → import della policy attuale, poi modifiche solo dal codice
   * `tailscale_device_tags` (`tag:server`), `tailscale_device_subnet_routes` (`192.168.1.111/32`), `tailscale_device_key` (scadenza chiave disattivata)
-  * Tailscale Services (`svc:cockpit`, `svc:quadletman`): verificare se il provider li supporta; altrimenti restano manuali e documentati
+  * `tailscale_service`: `svc:cockpit`, `svc:quadletman` (supportati dal provider 0.30)
 * Restano **fuori** da OpenTofu: i comandi sul nodo (`tailscale up/set/serve`) → runbook sez. 2.
-* Dove: cartella `tailscale/` nel repository `cloudflare/` (rinominandolo, es. `infra`) oppure repository separato; stessa impostazione: stato cifrato versionato, hook pre-commit, segreti in `~/.config/…`.
+* Dove: cartella `tailscale/` del repository `OpenTofu` (2026-12-22). Codice scritto e validato; mancano credenziali, import e confronto con la policy reale.
 * Credenziali: **OAuth client** Tailscale con soli scope necessari (policy file, devices) invece di una API key personale (che scade dopo al massimo 90 giorni).
 * Verifica: dopo l'import `tofu plan` senza modifiche; test di accesso admin/membro come in runbook 2.1.

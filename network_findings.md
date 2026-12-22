@@ -43,18 +43,22 @@ Scartate:
 
 | ID | Priorità | Voce | Stato |
 |---|---|---|---|
-| N2 | media | Cambiare la subnet di casa (ex open point 5) | rimandato (serve casa vuota) |
+| N2 | media | Cambiare la subnet di casa (ex open point 5) | subnet decisa, dopo l'open point 23 (serve casa vuota) |
 
 ### N2 — Cambiare la subnet di casa
-Elimina il conflitto residuo della route `/32` (rete esterna con un proprio `.111`). Nuova subnet proposta: `192.168.47.0/24` (o `10.47.0.0/24`), NUC `.111`. In ordine:
-1. Router: IP LAN (es. `192.168.47.1`) e range DHCP; riservare `.111` al NUC
-2. NUC: IP statico su `eno1` e sul profilo Wi-Fi `home-wifi` (se creato) + variabili in `/usr/local/sbin/homelab-wifi` (`nmcli con mod <conn> ipv4.addresses 192.168.47.111/24 ipv4.gateway 192.168.47.1`)
-3. Cloudflare: record `*` → `192.168.47.111`
-4. Tailscale: `sudo tailscale set --advertise-routes=192.168.47.111/32` + approvare in console, togliere la vecchia route
-5. Policy Tailscale (runbook 2.1): sostituire `192.168.1.111/32` nei `grants`
-6. AdGuard (se tenuto): `PublishPort` DNS su `192.168.47.111` (quadletman)
-7. `~/.ssh/config` (`HostName`)
-8. Verifiche: `https://*.familynet.fyi`, Cockpit, Samba, da casa e da remoto
-9. Runbook, open points, questo file: tutte le occorrenze di `192.168.1.`
+Elimina il conflitto residuo della route `/32` (rete esterna con un proprio `.111`). Nuova subnet (decisa 2026-12-22): **`192.168.11.0/24`**, router `192.168.11.1`, NUC `192.168.11.111`. Prima si completa l'open point 23 (Tailscale in OpenTofu). In ordine:
+1. NUC, **prima del router** (altrimenti resta irraggiungibile): aggiungere il nuovo IP tenendo il vecchio
+   ```bash
+   sudo nmcli con mod "Wired connection 1" +ipv4.addresses 192.168.11.111/24
+   sudo nmcli device reapply eno1
+   ```
+2. Router: IP LAN `192.168.11.1/24` e range DHCP; riservare `.111` al NUC
+3. Portatile: `~/.ssh/config` (`HostName`)
+4. NUC: gateway e DNS `192.168.11.1`, poi rimuovere `192.168.1.111/24`; variabili `IP`/`GW`/`DNS` in `/usr/local/sbin/homelab-wifi` (e profilo `home-wifi`, se creato)
+5. NUC: `sudo tailscale set --advertise-routes=192.168.11.111/32`
+6. OpenTofu: `nuc_lan_ip` in `OpenTofu/tailscale/nuc.tf` (route approvata e `grants`) e record `*` in `OpenTofu/cloudflare/dns.tf`; `tofu plan` → `tofu apply` in entrambe, commit degli stati
+7. AdGuard (se tenuto): `PublishPort` DNS su `192.168.11.111` (quadletman)
+8. Verifiche: `https://*.familynet.fyi`, Cockpit, Samba, backup e notifiche, da casa e da remoto; riavvio del NUC
+9. Runbook, `AGENTS.md`, open points, ADR, commenti in `/etc/sysctl.d/`: occorrenze di `192.168.1.`
 
 Fonti: https://tailscale.com/kb/1019/subnets · https://tailscale.com/kb/1054/dns · https://tailscale.com/kb/1324/grants · https://tailscale.com/kb/1552/tailscale-services · https://www.rfc-editor.org/rfc/rfc1918

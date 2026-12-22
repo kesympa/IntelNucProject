@@ -21,7 +21,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 | Cosa resta da fare | `Docs/open_points.md` |
 | Revisione di rete ancora aperta | `Docs/network_findings.md` (resta N2: cambio subnet, rimandato) |
 | Revisione di sicurezza | `Docs/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
-| Cloudflare come codice (DNS + bucket R2) | `cloudflare/` (OpenTofu, vedi il suo `README.md`) |
+| Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/` (attivo), `tailscale/` (import da eseguire, open point 23) |
 | Quadlet di riferimento | `quadlets/` |
 | Obsoleto, non usare | `Docs/old/` |
 
@@ -33,7 +33,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 * **Segreti**: mai stamparli, mai scriverli nei documenti o nei commit, mai farli passare dall'agente. Le credenziali le inserisce l'utente. Riguarda: token Cloudflare (Caddy, restic, OpenTofu), password restic, chiavi R2, passphrase dello stato OpenTofu, topic ntfy, ID account/zona Cloudflare.
 * **sudo** sul NUC: chiede la password. Per lavori amministrativi l'utente abilita una regola temporanea `/etc/sudoers.d/99-claude-temp` e dice lui quando rimuoverla; rimuoverla solo su sua indicazione.
 * Compartment e container: si gestiscono **tramite quadletman** (il suo DB `/var/lib/quadletman/quadletman.db` è la fonte di verità), non modificando a mano le unit generate.
-* Modifiche al DNS Cloudflare: **nel codice** (`cloudflare/`, `tofu plan` → `tofu apply`), non dalla dashboard; dopo ogni apply, commit di `terraform.tfstate` (cifrato).
+* Modifiche al DNS Cloudflare: **nel codice** (`OpenTofu/cloudflare/`, `tofu plan` → `tofu apply`), non dalla dashboard; dopo ogni apply, commit di `terraform.tfstate` (cifrato).
 * Voci di revisione (`security_issues.md`, `network_findings.md`): si discutono una alla volta con l'utente; quando risolte o accettate si **rimuovono** dal file e si aggiorna il runbook. Open point completati: tolti da `open_points.md`, procedura spostata nel runbook.
 * Decisioni importanti → un **ADR** in `Docs/adr/` (problema, opzioni, decisione, conseguenze).
 * Prima di dichiarare qualcosa fatto: **verificarlo** (comando, output) e riportare onestamente gli esiti.
