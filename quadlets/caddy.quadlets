@@ -1,0 +1,29 @@
+# FileName=caddy-data
+[Volume]
+VolumeName=caddy-data
+Group=983
+---
+# FileName=caddy-config
+[Volume]
+VolumeName=caddy-config
+Group=983
+---
+# FileName=caddy
+[Unit]
+Description=quadletman caddy/caddy
+
+[Container]
+Image=localhost/caddy-cloudflare:latest
+ContainerName=caddy-caddy
+Network=host
+Volume=/var/lib/quadletman/volumes/caddy/proxy-conf:/etc/caddy:Z
+Volume=caddy-data.volume:/data:Z
+Volume=caddy-config.volume:/config:Z
+Secret=cloudflare_api_token
+HttpProxy=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

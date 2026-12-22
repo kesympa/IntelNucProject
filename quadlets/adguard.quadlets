@@ -1,0 +1,31 @@
+# FileName=adguard-adguardhome-work
+[Volume]
+VolumeName=adguard-adguardhome-work
+Group=984
+---
+# FileName=adguard-adguardhome-conf
+[Volume]
+VolumeName=adguard-adguardhome-conf
+Group=984
+---
+# FileName=ad-guard-home
+[Unit]
+Description=quadletman adguard/ad-guard-home
+
+[Container]
+Image=docker.io/adguard/adguardhome:latest
+ContainerName=adguard-ad-guard-home
+Network=pasta
+PublishPort=192.168.11.111:53:53/tcp
+PublishPort=192.168.11.111:53:53/udp
+PublishPort=127.0.0.1:3000:3000/tcp
+Volume=adguard-adguardhome-work.volume:/opt/adguardhome/work:Z
+Volume=adguard-adguardhome-conf.volume:/opt/adguardhome/conf:Z
+AutoUpdate=registry
+HttpProxy=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

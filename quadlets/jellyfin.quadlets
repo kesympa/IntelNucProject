@@ -1,0 +1,32 @@
+# FileName=jellyfin-config
+[Volume]
+VolumeName=jellyfin-config
+Group=982
+---
+# FileName=jellyfin-cache
+[Volume]
+VolumeName=jellyfin-cache
+Group=982
+---
+# FileName=jellyfin
+[Unit]
+Description=quadletman jellyfin/jellyfin
+
+[Container]
+Image=docker.io/jellyfin/jellyfin:latest
+ContainerName=jellyfin-jellyfin
+Network=pasta
+PublishPort=127.0.0.1:8096:8096
+Volume=jellyfin-config.volume:/config:Z
+Volume=jellyfin-cache.volume:/cache:Z
+Volume=/srv/media:/media
+AddDevice=/dev/dri/renderD128
+SecurityLabelDisable=true
+AutoUpdate=registry
+HttpProxy=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
