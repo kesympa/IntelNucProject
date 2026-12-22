@@ -5,8 +5,8 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
 | 15 | Gerarchia delle cartelle media | alta | da decidere (prima del torrent) |
+| 14 | Tema Jellyfin leggibile dalla TV | alta | da fare |
 | 1 | Torrent client in un compartment quadletman | alta | da fare, dopo il 15 |
-| 14 | Tema Jellyfin leggibile dalla TV | media | da fare |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
 | 20 | Actual Budget: server di prova e import dati | media | da provare |
