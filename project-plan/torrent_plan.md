@@ -120,6 +120,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 > **2026-12-22:** passi 2 e 3 e collegamento Prowlarr → Radarr/Sonarr inseriti via API (copia dei database precedenti in `/root/{radarr,sonarr,prowlarr}-prima-config-20261222.db`).
 > * Limiti di dimensione: Radarr 128 MB/min, Sonarr 91 MB/min; versioni *Proper/Repack* non riscaricate.
 > * Usare solo i profili `Originale` e `Italiano`: quelli predefiniti non controllano la lingua.
+> * Importati 9 film e 1 serie esistenti, non seguiti; file invariati (elenco precedente in `/root/media-prima-import-20261222.txt`).
 
 - [x] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
 - [x] **2. [U]** *Media Management* (opzioni avanzate visibili):
@@ -132,7 +133,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
   * `Italiano`: `Audio italiano` = 100
   * *Quality Definitions*: limiti equivalenti a 15 GB per 2 ore di film e 4 GB per episodio
 - [x] **4. [U]** Client di download: qBittorrent, host `gluetun`, porta `8090`, categorie `radarr`/`sonarr`, rimozione dei completati attiva. In Prowlarr → *Apps*: aggiungere Radarr e Sonarr.
-- [ ] **5. [U]** Importare i titoli esistenti (*Library Import*), profilo secondo la cartella, **non seguiti** e senza rinominarli.
+- [x] **5. [U]** Importare i titoli esistenti (*Library Import*), profilo secondo la cartella, **non seguiti** e senza rinominarli.
 - [x] **6. [A]** Provare da Radarr il percorso verso Jellyfin: `curl -s -o /dev/null -w '%{http_code}' https://jellyfin.familynet.fyi`. Senza modifiche fallisce (provato): in entrambi i container *Custom Hosts* = `jellyfin.familynet.fyi:169.254.1.2` (indirizzo fisso di Podman per il NUC; quadletman non accetta `host-gateway`). Atteso `302`.
 - [ ] **7. [U]** Jellyfin → *Dashboard → API Keys* → chiave `arr`. In Radarr e Sonarr → *Connect*: **Emby / Jellyfin** (aggiornamento libreria attivo; percorso `/data` → `/media`) e **ntfy** con un argomento nuovo, per importazione e problemi di salute.
 - [ ] **8. [U+A]** Prove, con titoli scelti dall'utente:
