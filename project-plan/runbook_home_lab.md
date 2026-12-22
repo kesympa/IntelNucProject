@@ -143,7 +143,7 @@ Il NUC non è acceso 24/7: si accende a voce o dall'app Alexa, anche da fuori ca
 
 **Come funziona**
 ```
-"Alexa, accendi Server Casa" / app Alexa → cloud Amazon → skill WOA → Echo di casa → magic packet → NUC (eno1) si accende
+"Alexa, accendi Server Nuc" / app Alexa → cloud Amazon → skill WOA → Echo di casa → magic packet → NUC (eno1) si accende
 ```
 * Il pacchetto lo invia l'**Echo**, che è nella stessa LAN: nessuna porta aperta sul router, nessun problema con il CGNAT. Echo e router devono essere accesi.
 * Tailscale da solo non basta: a NUC spento è spento anche lui, e il magic packet non esce dalla LAN.
@@ -151,9 +151,9 @@ Il NUC non è acceso 24/7: si accende a voce o dall'app Alexa, anche da fuori ca
 * Solo accensione. Spegnimento: Cockpit oppure `ssh -t fedora-srv sudo poweroff`.
 
 **Configurazione**
-* BIOS (F2 → *Power*): *Wake on LAN from S4/S5* = *Power On - Normal Boot*, *Deep S4/S5* disattivato. Consigliato *After Power Failure* = *Power On*: dopo un blackout il Wake-on-LAN potrebbe non funzionare. Non toccare Secure Boot (sblocco TPM).
+* BIOS (F2 → *Power*): *Wake on LAN from S4/S5* = *Power On - Normal Boot*, *Deep S4/S5* disattivato, *After Power Failure* = *Power On* (dopo un blackout il NUC riparte da solo: il Wake-on-LAN potrebbe non funzionare). Non toccare Secure Boot (sblocco TPM).
 * Linux: nessuna modifica, `eno1` è già pronta. Verifica: `sudo ethtool eno1 | grep Wake-on` → `Wake-on: g`.
-* Skill Alexa **WOA - Wake on LAN**, collegata con lo stesso account Amazon dell'Echo; computer aggiunto su https://ccccri.github.io/woa/setup.html: nome `Server Casa`, MAC di `eno1` (`54:b2:03:1c:d5:e7`).
+* Skill Alexa **WOA - Wake on LAN**, collegata con lo stesso account Amazon dell'Echo; computer aggiunto su https://ccccri.github.io/woa/setup.html: nome `Server Nuc`, MAC di `eno1` (`54:b2:03:1c:d5:e7`).
 * Funziona **solo via cavo**: non con il NUC su Wi-Fi (1.7).
 
 **Perché questa skill**
