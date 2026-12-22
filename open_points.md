@@ -1,11 +1,10 @@
 # Punti aperti — Home-Lab Intel NUC
 
-Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md](runbook_home_lab.md) · Sicurezza: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md)
+Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md](runbook_home_lab.md) · Sicurezza: [security_issues.md](security_issues.md) · Rete: [network_findings.md](network_findings.md)
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 10 | Risolvere le voci di rete in [network_findings.md](network_findings.md) (route `/32`, nuova subnet, policy Tailscale) | **alta** | in corso |
-| 3 | AdGuard Home: prova opt-in, poi tenere o rimuovere | media | in prova dopo N2 |
+| 3 | AdGuard Home: prova opt-in, poi tenere o rimuovere | media | in prova |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
@@ -50,23 +49,19 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 ## 3. AdGuard Home: tenere o rimuovere
 
 * Non usato come DNS della casa (nessuna ridondanza) né nel design di rete (split DNS tenuto solo come alternativa futura, [network_findings.md](network_findings.md)).
-* Decisione (2026-12-22): **si prova** su 1–2 dispositivi dopo il cambio subnet; se non convince si rimuove.
+* Decisione (2026-12-22): **si prova** su 1–2 dispositivi; se non convince si rimuove.
 * Al termine della prova:
-  * **Tenere** per prova opt-in (DNS `192.168.1.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
+  * **Tenere** per prova opt-in (DNS `192.168.11.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
   * **Rimuovere**: eliminare il compartment `adguard` in quadletman, il blocco `@adguard` nel Caddyfile, il servizio firewall `dns`; poi `ip_unprivileged_port_start` torna a 80 (S14) e `ip_nonlocal_bind` si toglie (S22).
-* Nota (ex S22, chiuso 2026-12-21): `net.ipv4.ip_nonlocal_bind=1` in `/etc/sysctl.d/99-rootless-ports.conf` vale per tutto il sistema ma serve solo ad AdGuard (bind DNS su `192.168.1.111` al boot). Rischio basso.
+* Nota (ex S22, chiuso 2026-12-21): `net.ipv4.ip_nonlocal_bind=1` in `/etc/sysctl.d/99-rootless-ports.conf` vale per tutto il sistema ma serve solo ad AdGuard (bind DNS su `192.168.11.111` al boot). Rischio basso.
   * Se si rimuove AdGuard: togliere la riga e `sudo sysctl --system`.
   * Se si tiene: provare a togliere la riga e verificare dopo un riavvio che AdGuard parta (riavvio automatico del container); se non parte, rimetterla.
 * Già verificato (2026-12-22): blocco pubblicità (`doubleclick.net` → `0.0.0.0`) e DNSSEC (`dnssec-failed.org` → `SERVFAIL`, flag `ad` su `cloudflare.com`).
 * Durante la prova:
-  * **DNSSEC**: *Settings → DNS settings → Enable DNSSEC* → verifica con `dig @192.168.1.111 dnssec-failed.org` (atteso `SERVFAIL`) e `dig +dnssec @192.168.1.111 cloudflare.com` (flag `ad`)
+  * **DNSSEC**: *Settings → DNS settings → Enable DNSSEC* → verifica con `dig @192.168.11.111 dnssec-failed.org` (atteso `SERVFAIL`) e `dig +dnssec @192.168.11.111 cloudflare.com` (flag `ad`)
   * **Upstream cifrati** (DNS-over-TLS / DNS-over-HTTPS verso l'esterno): es. `tls://1.1.1.1`, `https://dns.quad9.net/dns-query` → il provider Internet non vede le query
   * **DNS-over-TLS verso i client** (es. Android *Private DNS*): AdGuard → *Encryption settings* con un certificato valido (es. `dns.familynet.fyi`, da Caddy o dedicato) e porta 853 pubblicata e aperta nel firewall; più complesso, da valutare dopo i due punti precedenti
 * Rivalutabile come DNS della casa solo con un secondo resolver.
-
-## 5. Cambiare la subnet LAN
-
-Spostato in [network_findings.md](network_findings.md) N2.
 
 ## 6. Pulizia backup della migrazione
 
@@ -84,14 +79,6 @@ Spostato in [network_findings.md](network_findings.md) N2.
 
 * Oggi è in `/home/qm-caddy/build/` (fuori dai volumi, modificabile solo da terminale).
 * Opzione: creare in `caddy` un volume quadletman a cartella `build` (non montato nei container), spostarci `Containerfile` e `rebuild.sh`, aggiornare `podman build ... <percorso>` in `rebuild.sh` e `ExecStart` in `caddy-rebuild.service`.
-
-## 10. Voci di rete
-
-* Decisione (2026-12-20): design attuale mantenuto con subnet route `192.168.1.111/32`, nuova subnet di casa, SSH e quadletman riservati all'admin nella policy Tailscale.
-* Elenco, valutazione e passi: [network_findings.md](network_findings.md) (N1–N5).
-* Fatti: route `/32`, policy Tailscale (2026-12-20). N4/N5 accettati e documentati nel runbook. Resta: N2 (rimandato).
-* Si rivedono insieme voce per voce; ogni voce applicata o accettata viene rimossa dal file e il runbook aggiornato.
-* Questo punto si chiude quando `network_findings.md` non ha più voci aperte.
 
 ## 12. Avviso sull'uso di R2 (solo se gratuito)
 
@@ -136,18 +123,16 @@ Al momento dello spostamento:
 1. `sudo homelab-wifi prepare "<SSID>"` (anche in anticipo, con il cavo ancora collegato)
 2. `sudo homelab-wifi switch` → ricollegarsi dopo ~1 min (`journalctl -t homelab-wifi`)
 3. Staccare il cavo e spostare il NUC; al riavvio parte il Wi-Fi da solo
-4. Verifiche: `https://*.familynet.fyi` da casa e via Tailscale, Samba, `dig @192.168.1.111`, `tailscale status`, notifica di prova (`homelab-notify`)
+4. Verifiche: `https://*.familynet.fyi` da casa e via Tailscale, Samba, `dig @192.168.11.111`, `tailscale status`, notifica di prova (`homelab-notify`)
 5. Prova di streaming dalla TV con il contenuto più pesante (4K); se scatta: avvicinare il NUC al router o usare la banda 5 GHz
 6. Aggiornare runbook 1.7 (Wi-Fi attivo) e chiudere questo punto
-
-Con il cambio subnet (network_findings N2): aggiornare IP e gateway anche nel profilo `home-wifi` e le variabili `IP`/`GW`/`DNS` in `/usr/local/sbin/homelab-wifi`.
 
 ## 17. Diagramma di rete (Excalidraw / draw.io)
 
 * Obiettivo: un diagramma "carino" e leggibile della rete, da affiancare allo schema ASCII del runbook (0.1) e di ADR-002.
 * Contenuto: casa (router, NUC, TV, portatile), Tailscale (dispositivi, route `/32`, Services), Cloudflare (DNS, R2), Caddy e compartment, porte, flussi casa/fuori casa, backup e notifiche.
 * Strumenti: Excalidraw (stile a mano) o draw.io (diagrams.net, più formale); entrambi gratuiti e offline.
-* Salvare il sorgente (`.excalidraw` / `.drawio`) e un'esportazione `.svg`/`.png` in `Docs/diagrams/` (versionati in git); aggiornarlo con il cambio subnet (N2).
+* Salvare il sorgente (`.excalidraw` / `.drawio`) e un'esportazione `.svg`/`.png` in `Docs/diagrams/` (versionati in git).
 
 ## 18. Jellyfin: test sottotitoli e tracce audio multiple
 

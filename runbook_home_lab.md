@@ -6,33 +6,33 @@ Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_poi
 
 | Componente | Dove gira | Accesso |
 |---|---|---|
-| Fedora Server 45 | host (NUC7i5DNKPC, hostname `INTEL-NUC`) | `ssh fedora-srv` (`192.168.1.111`, LAN e via subnet route) · `ssh michaela@intel-nuc` (IP Tailscale, solo admin) · terminale Cockpit |
+| Fedora Server 45 | host (NUC7i5DNKPC, hostname `INTEL-NUC`) | `ssh fedora-srv` (`192.168.11.111`, LAN e via subnet route) · `ssh michaela@intel-nuc` (IP Tailscale, solo admin) · terminale Cockpit |
 | Cockpit | nativo (host) | `https://cockpit.familynet.fyi` · Tailscale `https://cockpit.burro-tarpon.ts.net` |
 | quadletman 0.5.5 beta | nativo (host, `127.0.0.1:8080`) | Tailscale `https://quadletman.burro-tarpon.ts.net` |
-| Tailscale | nativo (host) | IP `100.65.136.68`, tag `tag:server`, subnet router `192.168.1.111/32` (solo il NUC) |
+| Tailscale | nativo (host) | IP `100.65.136.68`, tag `tag:server`, subnet router `192.168.11.111/32` (solo il NUC) |
 | Samba | nativo (host) | `smb://smb.familynet.fyi/media` |
 | Caddy | compartment rootless `caddy` (`qm-caddy`) | porte host 80/443 |
 | Jellyfin | compartment rootless `jellyfin` (`qm-jellyfin`) | `https://jellyfin.familynet.fyi` |
-| AdGuard Home | compartment rootless `adguard` (`qm-adguard`) | `https://adguard.familynet.fyi` · DNS `192.168.1.111:53` |
+| AdGuard Home | compartment rootless `adguard` (`qm-adguard`) | `https://adguard.familynet.fyi` · DNS `192.168.11.111:53` |
 
 Regola: sull'host solo servizi di sistema (Cockpit, quadletman, Tailscale, Samba). Ogni altro servizio = container Podman rootless in un compartment quadletman. Nessun container rootful (`/etc/containers/systemd/` vuota).
 
-Rete: `192.168.1.111` statico su `eno1`, gateway/DNS router `192.168.1.1`.
+Rete: `192.168.11.111` statico su `eno1`, gateway/DNS router `192.168.11.1`.
 
 ### 0.1 Schema di rete
 
 ```text
                     Cloudflare DNS (pubblico)              Tailscale (tailnet burro-tarpon.ts.net)
-                    *.familynet.fyi  A  192.168.1.111      route 192.168.1.111/32 via intel-nuc
+                    *.familynet.fyi  A  192.168.11.111     route 192.168.11.111/32 via intel-nuc
                     _acme-challenge  TXT (solo Caddy)      svc:cockpit · svc:quadletman (VIP propri)
                                │                                        │
      ┌─────────────────────────┴───────────┐        ┌───────────────────┴────────────────────┐
-     │ CASA (LAN 192.168.1.0/24)           │        │ FUORI CASA (Tailscale attivo)          │
-     │ client → 192.168.1.111 diretto      │        │ client → tunnel WireGuard → intel-nuc  │
+     │ CASA (LAN 192.168.11.0/24)          │        │ FUORI CASA (Tailscale attivo)          │
+     │ client → 192.168.11.111 diretto     │        │ client → tunnel WireGuard → intel-nuc  │
      └─────────────────────────┬───────────┘        └───────────────────┬────────────────────┘
                                └──────────────────┬─────────────────────┘
                                                   ▼
- ┌──────────────────────── NUC  192.168.1.111 (eno1) · 100.65.136.68 (tailscale0) ────────────────────────┐
+ ┌──────────────────────── NUC  192.168.11.111 (eno1) · 100.65.136.68 (tailscale0) ───────────────────────┐
  │ firewalld FedoraServer: 22 ssh · 53 dns · 80 http · 443 https/http3 · 445/tcp samba                     │
  │                                                                                                         │
  │ :80/:443  Caddy (qm-caddy, Network=host, cert *.familynet.fyi)                                          │
@@ -45,7 +45,7 @@ Rete: `192.168.1.111` statico su `eno1`, gateway/DNS router `192.168.1.1`.
  │    ├─ https://cockpit.burro-tarpon.ts.net    ──► https://127.0.0.1:9090  Cockpit                        │
  │    └─ https://quadletman.burro-tarpon.ts.net ──► http://127.0.0.1:8080   quadletman                     │
  │                                                                                                         │
- │ 192.168.1.111:53 tcp/udp ─pasta─► AdGuard DNS (opt-in)                                                  │
+ │ 192.168.11.111:53 tcp/udp ─pasta─► AdGuard DNS (opt-in)                                                 │
  │ :445  Samba  smb://smb.familynet.fyi/media                                                              │
  │ :22   OpenSSH (solo chiave)  LAN · subnet route · IP Tailscale (solo admin, policy 2.1)                 │
  └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -57,10 +57,10 @@ Rete: `192.168.1.111` statico su `eno1`, gateway/DNS router `192.168.1.1`.
 | `https://adguard.familynet.fyi` | ✅ | ✅ (subnet route) |
 | `https://cockpit.familynet.fyi` | ✅ | ✅ (subnet route) |
 | `smb://smb.familynet.fyi/media` | ✅ | ✅ (subnet route) |
-| DNS AdGuard `192.168.1.111` | ✅ | ✅ (subnet route) |
+| DNS AdGuard `192.168.11.111` | ✅ | ✅ (subnet route) |
 | `https://cockpit.burro-tarpon.ts.net` | ❌ (serve Tailscale) | ✅ |
 | `https://quadletman.burro-tarpon.ts.net` | ❌ (serve Tailscale) | ✅ |
-| `ssh fedora-srv` (192.168.1.111) | ✅ | ✅ (subnet route) |
+| `ssh fedora-srv` (192.168.11.111) | ✅ | ✅ (subnet route) |
 | `ssh michaela@intel-nuc` (`100.65.136.68`) | ❌ | ✅ (solo admin) |
 
 ---
@@ -82,14 +82,14 @@ Sblocco legato solo a PCR 7 (stato Secure Boot), senza PIN: compromesso accettat
 Client (`~/.ssh/config`):
 ```text
 Host fedora-srv
-    HostName 192.168.1.111
+    HostName 192.168.11.111
     User michaela
     IdentityFile ~/.ssh/id_ed25519_nuc_server
     IdentitiesOnly yes
 ```
 
 ### 1.3 sysctl
-`/etc/sysctl.d/99-rootless-ports.conf` — container rootless possono usare porte ≥ 53 (DNS 53, Caddy 80/443); AdGuard può fare bind su `192.168.1.111` anche se l'IP non è ancora attivo al boot:
+`/etc/sysctl.d/99-rootless-ports.conf` — container rootless possono usare porte ≥ 53 (DNS 53, Caddy 80/443); AdGuard può fare bind su `192.168.11.111` anche se l'IP non è ancora attivo al boot:
 ```ini
 net.ipv4.ip_unprivileged_port_start=53
 net.ipv4.ip_nonlocal_bind=1
@@ -119,7 +119,7 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && 
 ```
 
 ### 1.5 DNS dell'host
-`systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`). Non va disabilitato: AdGuard ascolta solo su `192.168.1.111:53`, quindi non c'è conflitto.
+`systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`). Non va disabilitato: AdGuard ascolta solo su `192.168.11.111:53`, quindi non c'è conflitto.
 
 ### 1.6 Software host aggiuntivo
 * Nessun repository di terze parti oltre a `quadletman` e `tailscale`. Rimossi il 2026-12-21 (ex S12): `intel-media-driver`, `libva-utils`, `rpmfusion-nonfree-release` + dipendenze inutilizzate (~200 MB). La transcodifica Quick Sync usa driver `iHD` e `ffmpeg` **interni all'immagine Jellyfin**; l'host fornisce solo kernel `i915`, firmware e `/dev/dri/renderD128`. Diagnostica: `vainfo` dentro il container (sez. 6).
@@ -132,11 +132,11 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && 
   Wi-Fi (`wlp1s0`) lasciato attivo ma non connesso: riserva se il NUC viene spostato.
 
 ### 1.7 Rete: cavo (attivo) e Wi-Fi (riserva)
-* Cavo: profilo `Wired connection 1` su `eno1`, IP statico `192.168.1.111/24`, gateway/DNS `192.168.1.1`, zona `FedoraServer` (`nmcli connection modify "Wired connection 1" connection.zone FedoraServer`).
+* Cavo: profilo `Wired connection 1` su `eno1`, IP statico `192.168.11.111/24`, gateway/DNS `192.168.11.1`, zona `FedoraServer` (`nmcli connection modify "Wired connection 1" connection.zone FedoraServer`).
 * Wi-Fi `wlp1s0` (Intel AC): radio attiva, nessuna connessione. Risparmio energetico Wi-Fi disattivato per tutti i profili: `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` (`wifi.powersave = 2`).
 * Passaggio al Wi-Fi mantenendo lo **stesso IP** (record Cloudflare, route Tailscale `/32`, porta DNS di AdGuard e `ssh fedora-srv` non cambiano) con `/usr/local/sbin/homelab-wifi`:
   ```bash
-  sudo homelab-wifi prepare "<SSID>"   # crea il profilo home-wifi (IP 192.168.1.111, zona FedoraServer), chiede la password, non si connette
+  sudo homelab-wifi prepare "<SSID>"   # crea il profilo home-wifi (IP 192.168.11.111, zona FedoraServer), chiede la password, non si connette
   sudo homelab-wifi switch             # cavo giù, Wi-Fi su; se il router non risponde entro 90 s torna al cavo da solo
   sudo homelab-wifi wired              # torna al cavo
   sudo homelab-wifi status
@@ -154,12 +154,12 @@ sudo dnf install -y tailscale
 sudo systemctl enable --now tailscaled
 sudo tailscale up --hostname=intel-nuc
 sudo tailscale set --ssh=false --accept-risk=lose-ssh      # Tailscale SSH disattivato: la porta 22 resta a sshd (chiave), filtrata dalla policy
-sudo tailscale set --advertise-routes=192.168.1.111/32  # subnet router solo verso il NUC (non tutta la LAN)
+sudo tailscale set --advertise-routes=192.168.11.111/32  # subnet router solo verso il NUC (non tutta la LAN)
 ```
-Nella console admin Tailscale → Machines → `intel-nuc` → *Edit route settings* → approvare `192.168.1.111/32` (opzionale: *Disable key expiry*).
+Nella console admin Tailscale → Machines → `intel-nuc` → *Edit route settings* → approvare `192.168.11.111/32` (opzionale: *Disable key expiry*).
 
 Client:
-* Linux: `sudo tailscale set --accept-routes` — nota: anche in casa il traffico verso `192.168.1.111` passa da `tailscale0` (route in table 52), quindi cifrato via WireGuard sulla LAN (accettato, network_findings N5).
+* Linux: `sudo tailscale set --accept-routes` — nota: anche in casa il traffico verso `192.168.11.111` passa da `tailscale0` (route in table 52), quindi cifrato via WireGuard sulla LAN (accettato, network_findings N5).
 * Windows/macOS/iOS/Android: route accettate di default.
 * In casa, con Tailscale spento (`tailscale down`) o `--accept-routes=false`, il traffico verso il NUC va direttamente in LAN (accettato anche con Tailscale acceso: costo minimo).
 
@@ -178,7 +178,7 @@ Regole principali (testo completo in `policy.hujson`, che contiene anche la rego
   // Membri: tra i propri dispositivi
   {"src": ["autogroup:member"], "dst": ["autogroup:self"], "ip": ["*"]},
   // Membri: servizi del NUC, senza SSH né quadletman
-  {"src": ["autogroup:member"], "dst": ["tag:server", "192.168.1.111/32"], "ip": ["tcp:80", "tcp:443", "udp:443", "tcp:445"]},
+  {"src": ["autogroup:member"], "dst": ["tag:server", "192.168.11.111/32"], "ip": ["tcp:80", "tcp:443", "udp:443", "tcp:445"]},
   {"src": ["autogroup:member"], "dst": ["svc:cockpit"], "ip": ["tcp:443"]}
 ],
 ```
@@ -186,7 +186,7 @@ Regole principali (testo completo in `policy.hujson`, che contiene anche la rego
 Machines → `intel-nuc` → *Edit ACL tags* → `tag:server`.
 * Nodo taggato: chiave senza scadenza, non più "di proprietà" dell'utente.
 * Tailscale SSH disattivato: SSH sull'IP Tailscale va a `sshd` (solo chiave) ed è consentito dalla policy solo agli admin.
-* Route `192.168.1.111/32`: approvata nella console (dopo il tag ricontrollare in *Edit route settings*).
+* Route `192.168.11.111/32`: approvata nella console (dopo il tag ricontrollare in *Edit route settings*).
 
 ### 2.2 Tailscale Services (accesso indipendente da Caddy)
 Console → *Services* → *Define a Service*: `cockpit` e `quadletman`, endpoint `tcp:443`.
@@ -212,16 +212,16 @@ Record DNS su Cloudflare (proxy **disattivato**, nuvola grigia):
 
 | Tipo | Nome | Valore |
 |---|---|---|
-| A | `*` | `192.168.1.111` |
+| A | `*` | `192.168.11.111` |
 
-* In casa: il nome risolve a `192.168.1.111` → raggiunto direttamente, senza Tailscale.
-* Fuori casa: stesso nome → `192.168.1.111` instradato via Tailscale (subnet router).
+* In casa: il nome risolve a `192.168.11.111` → raggiunto direttamente, senza Tailscale.
+* Fuori casa: stesso nome → `192.168.11.111` instradato via Tailscale (subnet router).
 * Nessuna voce in `/etc/hosts` sui client.
 * Se in LAN il nome non risolve: nel router disattivare/derogare la "DNS rebind protection" per `familynet.fyi`.
 
-> ⚠️ **Attenzione — subnet `192.168.1.0/24`.** È la rete privata più diffusa (router domestici, hotel, hotspot). La route `/32` vince sulle reti esterne `192.168.1.0/24`, ma se la rete su cui ti trovi fuori casa ha un proprio dispositivo su `192.168.1.111`: `*.familynet.fyi`, Samba e AdGuard non sono raggiungibili. Workaround immediato: usare gli indirizzi Tailscale (`https://cockpit.burro-tarpon.ts.net`, `https://quadletman.burro-tarpon.ts.net`, terminale Cockpit). Soluzione pianificata: route `/32` e nuova subnet di casa → [network_findings.md](network_findings.md) N1–N2.
+> ℹ️ **Subnet di casa `192.168.11.0/24`** (dal 2026-12-22, prima `192.168.1.0/24`): scelta poco comune per evitare conflitti con le reti esterne. Se una rete fuori casa usasse proprio `192.168.11.111`, usare gli indirizzi Tailscale (`https://cockpit.burro-tarpon.ts.net`, `https://quadletman.burro-tarpon.ts.net`). Per cambiarla di nuovo: aggiungere il nuovo IP al NUC **prima** di toccare il router, poi `nuc_lan_ip` in `OpenTofu/tailscale/nuc.tf`, record `*` in `OpenTofu/cloudflare/dns.tf`, `PublishPort` di AdGuard, riavvio.
 
-> ℹ️ **IP privato nel DNS pubblico.** Il record `*` → `192.168.1.111` è pubblico (rivela solo la subnet di casa; accettato). Router o reti ospiti con *DNS rebind protection* possono scartare la risposta: `*.familynet.fyi` non risolve → aggiungere un'eccezione per `familynet.fyi` su quel router, oppure usare gli indirizzi `*.burro-tarpon.ts.net`. Il router di casa attuale non lo blocca.
+> ℹ️ **IP privato nel DNS pubblico.** Il record `*` → `192.168.11.111` è pubblico (rivela solo la subnet di casa; accettato). Router o reti ospiti con *DNS rebind protection* possono scartare la risposta: `*.familynet.fyi` non risolve → aggiungere un'eccezione per `familynet.fyi` su quel router, oppure usare gli indirizzi `*.burro-tarpon.ts.net`. Il router di casa attuale non lo blocca.
 
 Record CAA (2026-12-21, ex S20): `familynet.fyi CAA 0 issue "letsencrypt.org"` e `0 issuewild "letsencrypt.org"`. Cloudflare aggiunge automaticamente i CA del proprio Universal SSL (DigiCert, Google, SSL.com, Sectigo): normale. Verifica: `dig +short CAA familynet.fyi`.
 
@@ -269,7 +269,7 @@ Accesso di riserva senza Tailscale (es. Tailscale giù sul NUC): tunnel SSH, nul
 ```bash
 ssh -L 8080:127.0.0.1:8080 fedora-srv      # poi nel browser: http://localhost:8080
 ```
-(tunnel verificato 2026-12-21; i browser trattano `localhost` come contesto sicuro, quindi i cookie sicuri dovrebbero funzionare — login da verificare.) Non esporre quadletman via Caddy né su `192.168.1.111` (ADR-002).
+(tunnel verificato 2026-12-21; i browser trattano `localhost` come contesto sicuro, quindi i cookie sicuri dovrebbero funzionare — login da verificare.) Non esporre quadletman via Caddy né su `192.168.11.111` (ADR-002).
 
 Ogni compartment = utente Linux dedicato `qm-<nome>` con linger attivo; container rootless con rete `pasta`, tranne Caddy (`host`). `pasta` preserva l'IP sorgente dei client sulle porte pubblicate.
 
@@ -465,7 +465,7 @@ Verificato 2026-12-21: encode H.264 Quick Sync 1080p di prova nel container rius
 
 ### 6.1 Client: TV Samsung (Tizen, sideload) — installata 2026-12-21
 App non disponibile nello store per il modello → installazione in modalità sviluppatore dal portatile.
-1. TV: *Apps* → telecomando `1 2 3 4 5` → *Developer mode* **On**, *Host PC IP* `192.168.1.7` (portatile) → riavvio completo della TV.
+1. TV: *Apps* → telecomando `1 2 3 4 5` → *Developer mode* **On**, *Host PC IP* = IP attuale del portatile (DHCP, `ip -4 -br a`) → riavvio completo della TV.
 2. Portatile (in LAN, non solo Tailscale):
    ```bash
    podman run --rm ghcr.io/georift/install-jellyfin-tizen <IP-TV>    # errore "author certificate": disinstallare l'app dalla TV e ripetere
@@ -474,7 +474,7 @@ App non disponibile nello store per il modello → installazione in modalità sv
 3. App Jellyfin → server `https://jellyfin.familynet.fyi`.
 4. Opzionale: *Apps* → `1 2 3 4 5` → *Developer mode* **Off** → riavvio (verificare che l'app si avvii ancora).
 
-Aggiornamento dell'app: riattivare *Developer mode* e ripetere il punto 2. Al cambio subnet (network_findings N2) aggiornare *Host PC IP*.
+Aggiornamento dell'app: riattivare *Developer mode* e ripetere il punto 2. Controllare che *Host PC IP* sia ancora quello del portatile.
 
 ---
 
@@ -486,8 +486,8 @@ Unità generata (`/home/qm-adguard/.config/containers/systemd/ad-guard-home.cont
 Image=docker.io/adguard/adguardhome:latest
 ContainerName=adguard-ad-guard-home
 Network=pasta
-PublishPort=192.168.1.111:53:53/tcp
-PublishPort=192.168.1.111:53:53/udp
+PublishPort=192.168.11.111:53:53/tcp
+PublishPort=192.168.11.111:53:53/udp
 PublishPort=127.0.0.1:3000:3000/tcp
 Volume=adguard-adguardhome-work.volume:/opt/adguardhome/work:Z
 Volume=adguard-adguardhome-conf.volume:/opt/adguardhome/conf:Z
@@ -495,8 +495,8 @@ AutoUpdate=registry
 [Service]
 Restart=always
 ```
-* DNS **opt-in**: il router continua a distribuire il proprio DNS; solo i dispositivi configurati a mano usano `192.168.1.111`. Se il NUC è spento, gli altri dispositivi non perdono Internet.
-* Da remoto il DNS `192.168.1.111` è raggiungibile tramite il subnet router.
+* DNS **opt-in**: il router continua a distribuire il proprio DNS; solo i dispositivi configurati a mano usano `192.168.11.111`. Se il NUC è spento, gli altri dispositivi non perdono Internet.
+* Da remoto il DNS `192.168.11.111` è raggiungibile tramite il subnet router.
 
 Configurazione iniziale (fatta il 2026-12-20): wizard su `https://adguard.familynet.fyi`
 * Admin web interface: *All interfaces*, porta **3000**
@@ -505,7 +505,7 @@ Configurazione iniziale (fatta il 2026-12-20): wizard su `https://adguard.family
 * Pagina *Set up your devices*: solo istruzioni, **non** configurare il router (ADR-001).
 * A fine wizard il browser va su `http://adguard.familynet.fyi:3000` (irraggiungibile, normale): riaprire `https://adguard.familynet.fyi` e fare login.
 
-Uso sul dispositivo: impostare DNS manuale `192.168.1.111` (con un secondario es. `1.1.1.1` se si vuole resilienza a NUC spento).
+Uso sul dispositivo: impostare DNS manuale `192.168.11.111` (con un secondario es. `1.1.1.1` se si vuole resilienza a NUC spento).
 
 ---
 
@@ -619,10 +619,10 @@ smbclient -L //smb.familynet.fyi -N -m SMB2_10         # atteso: NT_STATUS_NOT_S
 ```
 S10 applicato 2026-12-21 (copia precedente: `/etc/samba/smb.conf.pre-S10`): da portatile 139 chiusa, 445 aperta, SMB2.1 rifiutato, SMB3 negoziato. Client richiesti: Windows 8+, macOS 10.10+, Linux recenti, app mobili aggiornate; accesso per nome/IP (`\\INTEL-NUC` e la vista "Rete" non funzionano).
 
-Client (nome coperto dal record wildcard `*` → `192.168.1.111`, nessuna configurazione Samba aggiuntiva; da remoto via subnet router):
+Client (nome coperto dal record wildcard `*` → `192.168.11.111`, nessuna configurazione Samba aggiuntiva; da remoto via subnet router):
 * Linux/macOS: `smb://smb.familynet.fyi/media`
 * Windows: `\\smb.familynet.fyi\media`
-* Per IP: `smb://192.168.1.111/media`
+* Per IP: `smb://192.168.11.111/media`
 ```bash
 sudo mount -t cifs //smb.familynet.fyi/media ~/Applications/samba -o rw,username=michaela,uid=$(id -u),gid=$(id -g)
 ```
@@ -724,8 +724,8 @@ for u in qm-caddy qm-jellyfin qm-adguard; do id=$(id -u $u); cd / && sudo -u $u 
 ```bash
 sudo ss -tulpnH | grep -E ':(53|80|443|3000|8080|8096|9090) '
 curl -sI https://jellyfin.familynet.fyi | head -1
-dig +short jellyfin.familynet.fyi                 # → 192.168.1.111
-dig +short @192.168.1.111 fedoraproject.org       # AdGuard
+dig +short jellyfin.familynet.fyi                 # → 192.168.11.111
+dig +short @192.168.11.111 fedoraproject.org       # AdGuard
 sudo tailscale serve status
 tailscale status
 curl -sI https://cockpit.burro-tarpon.ts.net | head -1

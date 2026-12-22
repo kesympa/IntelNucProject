@@ -9,7 +9,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 * Sul sistema: solo quadletman, Cockpit, Tailscale, Samba, sshd. Eccezioni accettate: restic (backup) e gli script di notifica ntfy.
 * Tutto il resto: **compartment Podman rootless gestiti da quadletman** (Caddy, Jellyfin, AdGuard Home).
 * **Caddy** fa da reverse proxy per `*.familynet.fyi` con HTTPS (certificato wildcard Let's Encrypt via DNS-01 Cloudflare).
-* Accesso: da casa direttamente sulla LAN (`192.168.1.111`), da fuori casa con **Tailscale** (route `/32` verso il NUC).
+* Accesso: da casa direttamente sulla LAN (`192.168.11.111`), da fuori casa con **Tailscale** (route `/32` verso il NUC).
 * quadletman raggiungibile solo come Tailscale Service; Cockpit, Jellyfin e AdGuard dietro Caddy.
 
 ## 2. Dove trovare cosa
@@ -19,7 +19,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 | Configurazione attuale, comandi, verifiche | `Docs/runbook_home_lab.md` (fonte di verità) |
 | Decisioni e motivazioni | `Docs/adr/ADR-001…004` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin) |
 | Cosa resta da fare | `Docs/open_points.md` |
-| Revisione di rete ancora aperta | `Docs/network_findings.md` (resta N2: cambio subnet) |
+| Revisione di rete | `Docs/network_findings.md` (nessuna voce aperta; esito e alternative valutate) |
 | Revisione di sicurezza | `Docs/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
 | Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/`, `tailscale/` |
 | Quadlet di riferimento | `quadlets/` |
@@ -42,7 +42,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 
 ## 4. Accesso
 
-* SSH: alias `fedora-srv` (`192.168.1.111`, utente `michaela`) dal portatile; funziona anche via Tailscale (`intel-nuc`). Tailscale SSH è disattivato.
+* SSH: alias `fedora-srv` (`192.168.11.111`, utente `michaela`) dal portatile; funziona anche via Tailscale (`intel-nuc`). Tailscale SSH è disattivato.
 * Portatile dell'utente: Fedora **Silverblue** → strumenti CLI in `~/.local/bin` (es. `tofu`, `cf-terraforming`), niente pacchetti di sistema.
 * Il server MCP "linux" non si autentica sul NUC: usare `ssh -o BatchMode=yes fedora-srv '…'` per i controlli.
 * Interfacce: `https://cockpit.familynet.fyi`, `https://jellyfin.familynet.fyi`, `https://adguard.familynet.fyi`; quadletman solo via Tailscale Service (fallback: `ssh -L 8080:127.0.0.1:8080 fedora-srv`).
@@ -53,17 +53,17 @@ La parte **console** è gestita da OpenTofu (`OpenTofu/tailscale/`, dal 2026-12-
 
 **Console admin (tailnet `burro-tarpon.ts.net`)**
 * Nodo `intel-nuc` (`100.65.136.68`) con tag **`tag:server`** (owner: `autogroup:admin`) → chiave senza scadenza.
-* Route **`192.168.1.111/32`** approvata: da fuori casa si raggiunge solo il NUC, non tutta la LAN (ADR-002).
+* Route **`192.168.11.111/32`** approvata: da fuori casa si raggiunge solo il NUC, non tutta la LAN (ADR-002).
 * **Policy (grants)**, volutamente minima:
   * `autogroup:admin` → tutto (`*`) + Services `svc:quadletman`, `svc:cockpit` su `tcp:443`
   * `autogroup:member` → propri dispositivi (`autogroup:self`)
-  * `autogroup:member` → `tag:server` e `192.168.1.111/32` solo su `tcp:80`, `tcp:443`, `udp:443`, `tcp:445` (niente SSH, niente quadletman)
+  * `autogroup:member` → `tag:server` e `192.168.11.111/32` solo su `tcp:80`, `tcp:443`, `udp:443`, `tcp:445` (niente SSH, niente quadletman)
   * `autogroup:member` → `svc:cockpit` su `tcp:443`
   * nessun altro utente deve avere ruolo *Admin*
 * **Tailscale Services** `svc:cockpit` e `svc:quadletman` (endpoint `tcp:443`), host `intel-nuc` approvato. Ogni Service ha un proprio IP (VIP), quindi nessun conflitto con Caddy sulla 443.
 
 **Sul nodo (`intel-nuc`)**
-* `tailscale up --hostname=intel-nuc`; `tailscale set --advertise-routes=192.168.1.111/32`; `tailscale set --ssh=false` (Tailscale SSH spento, SSH va a `sshd` con chiave).
+* `tailscale up --hostname=intel-nuc`; `tailscale set --advertise-routes=192.168.11.111/32`; `tailscale set --ssh=false` (Tailscale SSH spento, SSH va a `sshd` con chiave).
 * `tailscale serve --service=svc:cockpit --https=443 https+insecure://127.0.0.1:9090` e `--service=svc:quadletman --https=443 http://127.0.0.1:8080`.
 * `tailscale0` nella zona firewalld `FedoraServer`.
 
@@ -74,8 +74,7 @@ La parte **console** è gestita da OpenTofu (`OpenTofu/tailscale/`, dal 2026-12-
 Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con route `/32` e grants, Caddy con header di sicurezza, Jellyfin con transcodifica QSV e app sulla TV Samsung, Samba solo SMB3, quota XFS 200 GB su `/srv/media`, backup restic giornaliero su Cloudflare R2, notifiche ntfy + healthcheck giornaliero, record DNS anti-spoofing (SPF/DMARC/null MX), CAA, Cloudflare e Tailscale gestiti con OpenTofu.
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
-* **N2**: cambio della subnet di casa a `192.168.11.0/24`, pronto (`Docs/scripts/homelab-subnet`); serve che nessuno sia in casa.
-* **Open point 3**: AdGuard in prova dopo N2, poi tenere o rimuovere (decide anche su `ip_nonlocal_bind`).
+* **Open point 3**: AdGuard in prova, poi tenere o rimuovere (decide anche su `ip_nonlocal_bind`).
 * **Open point 15 → 1**: gerarchia delle cartelle media, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
 * Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete, avviso R2, pulizia backup migrazione dopo il 2027-01-16.
 

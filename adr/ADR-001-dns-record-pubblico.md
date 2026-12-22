@@ -1,5 +1,7 @@
 # ADR-001 — Risoluzione dei nomi `*.familynet.fyi`: record pubblico con IP privato
 
+> Aggiornamento 2026-12-22: la subnet di casa è ora `192.168.11.0/24` e il NUC `192.168.11.111`. Gli indirizzi `192.168.1.x` nel testo sono quelli al momento della decisione, che resta valida.
+
 * **Stato:** accettata
 * **Data:** 2026-12-20
 * **Correlati:** [runbook 3](../runbook_home_lab.md) · [network_findings.md](../network_findings.md) · [ADR-002](ADR-002-topologia-rete.md)
