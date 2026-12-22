@@ -230,8 +230,8 @@ Anti-spoofing email (2026-12-21; il dominio non invia né riceve email):
 
 `sp=reject` copre anche i sottodomini creati dal wildcard. Verifica: `dig +short TXT familynet.fyi`, `dig +short TXT _dmarc.familynet.fyi`, `dig +short MX familynet.fyi`.
 
-Gestione come codice (2026-12-21, ex open point 11): cartella `cloudflare/` del repository `OpenTofu` (OpenTofu 1.13 + provider `cloudflare/cloudflare` 5.30) con i 6 record DNS sopra e il bucket R2 `familynet-backup`. Le modifiche ai record si fanno nel codice (`tofu plan` → `tofu apply`), non dalla dashboard.
-* Segreti in `~/.config/cloudflare-tofu/env` sul portatile (token API `opentofu`: Zone Read + DNS Edit su `familynet.fyi`, Workers R2 Storage Edit; passphrase dello stato nel password manager).
+Gestione come codice (2026-12-21, ex open point 11): cartella `cloudflare/` del repository `OpenTofu` (OpenTofu 1.13 + provider `cloudflare/cloudflare` 5.30) con i 6 record DNS sopra, il bucket R2 `familynet-backup` e l'avviso di spesa. Le modifiche ai record si fanno nel codice (`tofu plan` → `tofu apply`), non dalla dashboard.
+* Segreti in `~/.config/cloudflare-tofu/env` sul portatile (token API `opentofu`: Zone Read + DNS Edit su `familynet.fyi`, Workers R2 Storage Edit, Notifications Edit; passphrase dello stato nel password manager).
 * Stato locale cifrato (AES-GCM), versionato in git; ricostruibile con `imports.tf`.
 * Non gestiti da OpenTofu: token API (Caddy, restic, opentofu) per non metterne i segreti nello stato e non dare a OpenTofu il permesso di creare token.
 * Opzionale: token di Caddy limitato alla challenge ACME (`_acme-challenge` delegato a una zona separata, `dns_challenge_override_domain`).
@@ -732,6 +732,10 @@ systemctl start homelab-backup.service             # backup manuale
 restic snapshots                                   # elenco snapshot
 restic restore latest --target /var/tmp/r --include /etc/samba/smb.conf   # ripristino di un file
 ```
+
+Avviso di spesa Cloudflare (2026-12-22, ex open point 12): email quando il consumo a pagamento di **tutto l'account** supera 1, 2, 5 e 10 USD nel periodo di fatturazione. Creato da Cloudflare, gestito in `OpenTofu/cloudflare/notifications.tf`.
+* Arriva il giorno dopo e non blocca nulla. Non avvisa prima dei 10 GB gratuiti di R2 (gli avvisi sui GB richiedono un piano Professional); uso attuale ~0,1 GB.
+* Soglie: il provider ne documenta una sola per avviso, quindi una modifica da OpenTofu potrebbe essere rifiutata.
 
 Ripristino completo su NUC nuovo (sintesi): Fedora + quadletman + restic → `restic restore latest --target /` dei percorsi necessari → copiare `/var/backups/homelab-db/quadletman.db` in `/var/lib/quadletman/` e `jellyfin.db` nel volume `jellyfin-config/_data/data/` → resync dei compartment da quadletman.
 

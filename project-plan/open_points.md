@@ -5,7 +5,6 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
-| 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
 | 13 | Disco esterno per i media | bassa | futuro |
 | 14 | Tema Jellyfin leggibile dalla TV | bassa | da fare |
 | 15 | Gerarchia delle cartelle media | media | da decidere (prima del torrent) |
@@ -42,13 +41,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * verifiche: IP pubblico visto dal container = server CyberGhost; con gluetun fermo qBittorrent senza rete; nessun DNS leak
 * Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del punto 15. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
 * Opzionale: cartelle `downloads/incomplete` e `downloads/complete`, libreria Jellyfin che punta a `complete`.
-
-## 12. Avviso sull'uso di R2 (solo se gratuito)
-
-Obiettivo: essere avvisati prima di superare i 10 GB gratuiti (oggi ~0,1 GB usati).
-* Da verificare nella dashboard Cloudflare → *Notifications*: disponibilità sul piano gratuito di un avviso per l'uso di R2 (es. *Usage Based Billing*) e soglia impostabile.
-* Se disponibile e gratuito: soglia es. 5 GB, avviso via email.
-* Se non disponibile: nessuna azione (rischio molto basso con la retention attuale); in alternativa controllo mensile manuale dalla dashboard R2.
 
 ## 13. Disco esterno per i media (futuro)
 
