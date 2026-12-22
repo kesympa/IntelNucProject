@@ -117,13 +117,17 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 **Usa:** `gluetun:8090`, `prowlarr:9696`, `/data`. **Produce:** `radarr:7878`, `sonarr:8989`, profili `Originale` e `Italiano`.
 
+> **2026-12-22:** passi 2 e 3 e collegamento Prowlarr → Radarr/Sonarr inseriti via API (copia dei database precedenti in `/root/{radarr,sonarr,prowlarr}-prima-config-20261222.db`).
+> * Limiti di dimensione: Radarr 128 MB/min, Sonarr 91 MB/min; versioni *Proper/Repack* non riscaricate.
+> * Usare solo i profili `Originale` e `Italiano`: quelli predefiniti non controllano la lingua.
+
 - [x] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
-- [ ] **2. [U]** *Media Management* (opzioni avanzate visibili):
+- [x] **2. [U]** *Media Management* (opzioni avanzate visibili):
   * rinomina attiva; hard link attivi; spazio minimo `20480` MB; *Unmonitor Deleted* attivo
   * Radarr: cartella `{Movie CleanTitle} ({Release Year})`, file uguale
   * Sonarr: cartella `{Series CleanTitleWithoutYear} ({Series Year})`, stagione `Season {season:00}`, file `{Series CleanTitleWithoutYear} S{season:00}E{episode:00} - {Episode CleanTitle}`
   * cartelle radice: Radarr `/data/Adulti/Film`, `/data/Bestiette/Film`; Sonarr `/data/Adulti/Serie`, `/data/Adulti/Anime`, `/data/Bestiette/Serie`
-- [ ] **3. [U]** Formati personalizzati, in entrambi: `Audio originale` (lingua *Original*) e `Audio italiano` (lingua *Italian*). Profili con 720p e 1080p, upgrade **disattivato**, punteggio minimo 100:
+- [x] **3. [U]** Formati personalizzati, in entrambi: `Audio originale` (lingua *Original*) e `Audio italiano` (lingua *Italian*). Profili con 720p e 1080p, upgrade **disattivato**, punteggio minimo 100:
   * `Originale`: `Audio originale` = 100
   * `Italiano`: `Audio italiano` = 100
   * *Quality Definitions*: limiti equivalenti a 15 GB per 2 ore di film e 4 GB per episodio
