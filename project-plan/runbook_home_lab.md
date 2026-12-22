@@ -856,6 +856,13 @@ Notifiche push sul telefono tramite il servizio gratuito `ntfy.sh` (nessun accou
 
 Spazio disco (2026-12-22): **una notifica per soglia** a 80%, 90% e 95% (priorità 3, 4, 5). Si riarma quando l'uso scende di oltre 2 punti sotto la soglia segnalata; stato in `/var/lib/homelab/spazio-*`; se l'invio fallisce riprova al giro dopo.
 
+Pianificazione: **timer systemd** (non crontab), in `/etc/systemd/system/homelab-spazio.{timer,service}`; parte 3 minuti dopo l'avvio, poi ogni 10. Le soglie sono nello script (`for t in 80 90 95`).
+```bash
+systemctl list-timers homelab-spazio.timer        # ultimo e prossimo controllo
+sudo journalctl -u homelab-spazio -n 10           # esiti recenti
+sudo systemctl disable --now homelab-spazio.timer # disattivare
+```
+
 Controlli giornalieri (ripetuti finché il problema resta):
 * unità fallite del sistema e di tutti i compartment `qm-*` (comprende `podman-auto-update`, `caddy-rebuild`, healthcheck dei container);
 * quota `/srv/media` ≥ 90%;
