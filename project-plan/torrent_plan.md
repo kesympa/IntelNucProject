@@ -67,24 +67,28 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 **Usa:** container `gluetun`. **Produce:** `gluetun:8090` (interfaccia web), categorie `radarr` e `sonarr`, percorso `/data`.
 
+> **Esito prova perdite 2026-12-22:** nessun pacchetto fuori dal server VPN con processo VPN ucciso, gluetun ucciso, gluetun e qBittorrent riavviati; il download riprende da solo. Il controllo (connessione voluta fuori dalla VPN) è stato rilevato.
+> * quadletman precompila `Z` nei nuovi *Bind Mounts*: cancellarlo per `/srv/media`.
+> * Riavviando gluetun il pod si svuota e si chiude: il riavvio segnala errore, poi riparte da solo. L'auto-update potrebbe scambiarlo per un aggiornamento fallito. Rimedio da provare: *Exit policy* del pod `vpn` = `continue`.
+
 - [x] **1. [A]** Permessi sui media, con copia di quelli attuali:
   ```bash
   sudo sh -c 'getfacl -Rp /srv/media > /root/media-acl-backup-torrent.txt'
   sudo setfacl -R -m u:qm-torrent:rwX,m::rwX /srv/media
   sudo find /srv/media -type d -exec setfacl -m d:u:qm-torrent:rwx {} +
   ```
-- [ ] **2. [U]** Container `qbittorrent`:
+- [x] **2. [U]** Container `qbittorrent`:
   * immagine `lscr.io/linuxserver/qbittorrent:latest`, pod **`vpn`**, dipendenza (*depends on*) da `gluetun`, nessuna porta propria
   * volume `qbittorrent-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*
   * variabili `PUID=0`, `PGID=0`, `UMASK=002`, `WEBUI_PORT=8090`
-- [ ] **3. [A]** Controllare nella unit generata che qBittorrent dipenda da gluetun e si riavvii con lui. Attesi `Requires=` e `After=` su `gluetun.service`.
-- [ ] **4. [U]** Primo accesso con `ssh -L 8090:127.0.0.1:8090 fedora-srv` → `http://localhost:8090`. La password temporanea è nei log del container in quadletman: cambiarla subito.
-- [ ] **5. [U]** Impostazioni:
+- [x] **3. [A]** Controllare nella unit generata che qBittorrent dipenda da gluetun e si riavvii con lui. Attesi `Requires=` e `After=` su `gluetun.service`.
+- [x] **4. [U]** Primo accesso con `ssh -L 8090:127.0.0.1:8090 fedora-srv` → `http://localhost:8090`. La password temporanea è nei log del container in quadletman: cambiarla subito.
+- [x] **5. [U]** Impostazioni:
   * *Advanced* → interfaccia di rete **`tun0`**
   * *Downloads*: gestione automatica; percorso `/data/Download/completati`; incompleti in `/data/Download/incompleti`
   * *BitTorrent*: rapporto 1,0 oppure 7 giorni (10080 minuti) → **ferma** il torrent (lo rimuovono poi Radarr/Sonarr)
   * categorie `radarr` e `sonarr`
-- [ ] **6. [A]** Prova delle perdite. Con un torrent libero (immagine Fedora) in download, contare i pacchetti di `qm-torrent` diretti fuori dal server VPN:
+- [x] **6. [A]** Prova delle perdite. Con un torrent libero (immagine Fedora) in download, contare i pacchetti di `qm-torrent` diretti fuori dal server VPN:
   ```bash
   sudo nft add table inet leaktest
   sudo nft 'add chain inet leaktest out { type filter hook output priority 0; }'
