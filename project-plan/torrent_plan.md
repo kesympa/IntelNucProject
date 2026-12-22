@@ -135,7 +135,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 - [x] **4. [U]** Client di download: qBittorrent, host `gluetun`, porta `8090`, categorie `radarr`/`sonarr`, rimozione dei completati attiva. In Prowlarr → *Apps*: aggiungere Radarr e Sonarr.
 - [x] **5. [U]** Importare i titoli esistenti (*Library Import*), profilo secondo la cartella, **non seguiti** e senza rinominarli.
 - [x] **6. [A]** Provare da Radarr il percorso verso Jellyfin: `curl -s -o /dev/null -w '%{http_code}' https://jellyfin.familynet.fyi`. Senza modifiche fallisce (provato): in entrambi i container *Custom Hosts* = `jellyfin.familynet.fyi:169.254.1.2` (indirizzo fisso di Podman per il NUC; quadletman non accetta `host-gateway`). Atteso `302`.
-- [ ] **7. [U]** Jellyfin → *Dashboard → API Keys* → chiave `arr`. In Radarr e Sonarr → *Connect*: **Emby / Jellyfin** (aggiornamento libreria attivo; percorso `/data` → `/media`) e **ntfy** con un argomento nuovo, per importazione e problemi di salute.
+- [x] **7. [U]** Jellyfin → *Dashboard → API Keys* → chiave `arr`. In Radarr e Sonarr → *Connect*: **Emby / Jellyfin** (aggiornamento libreria attivo; percorso `/data` → `/media`) e **ntfy** con un argomento nuovo, per importazione e problemi di salute.
 - [ ] **8. [U+A]** Prove, con titoli scelti dall'utente:
   * film per adulti e una stagione di una serie: nome corretto, visibili solo ad `Adulti`, notifica ricevuta quando il titolo è già in Jellyfin
   * titolo per bambini: audio italiano, visibile solo a `Bestiette`
