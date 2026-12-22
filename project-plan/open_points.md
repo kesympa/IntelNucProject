@@ -6,11 +6,11 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 |---|---|---|---|
 | 1 | Torrent client in un compartment quadletman | alta | da fare |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
-| 20 | Actual Budget: server di prova e import dati | media | da provare |
 | 17 | Diagramma di rete (Excalidraw / draw.io) | bassa | da fare |
-| 19 | Client Samba / file manager via web | bassa | facoltativo, da decidere |
 | 16 | Spostamento del NUC su Wi-Fi | futuro | preparato, da eseguire se serve |
 | 13 | Disco esterno per i media | futuro | quando servirà più spazio |
+| 20 | Actual Budget: server di prova e import dati | futuro | da provare |
+| 19 | Client Samba / file manager via web | futuro | facoltativo, da decidere |
 
 ---
 
@@ -48,27 +48,12 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * download sottotitoli mancanti (plugin OpenSubtitles) e dove vengono salvati
 * Annotare nel runbook (sez. 6) le impostazioni scelte.
 
-## 20. Actual Budget: server di prova e import dati
-
-* Obiettivo: provare **Actual Budget** (gestione budget personale, open source) self-hosted e importare dati reali.
-* Compartment `actual` con immagine `actualbudget/actual-server`, volume dati, porta `127.0.0.1:5006` → Caddy `budget.familynet.fyi`.
-* Prove di import: file della banca (CSV/OFX/QIF), eventuale export da altri strumenti (YNAB, ecc.); regole di categorizzazione.
-* Dati sensibili: password del server, backup incluso automaticamente (volume in `/home/qm-actual`, runbook 12); valutare la cifratura end-to-end integrata di Actual.
-* Al termine: decidere se tenerlo e documentarlo nel runbook.
-
 ## 17. Diagramma di rete (Excalidraw / draw.io)
 
 * Obiettivo: un diagramma "carino" e leggibile della rete, da affiancare allo schema ASCII del runbook (0.1) e di ADR-002.
 * Contenuto: casa (router, NUC, TV, portatile), Tailscale (dispositivi, route `/32`, Services), Cloudflare (DNS, R2), Caddy e compartment, porte, flussi casa/fuori casa, backup e notifiche.
 * Strumenti: Excalidraw (stile a mano) o draw.io (diagrams.net, più formale); entrambi gratuiti e offline.
 * Salvare il sorgente (`.excalidraw` / `.drawio`) e un'esportazione `.svg`/`.png` in `Docs/diagrams/` (versionati in git).
-
-## 19. Client Samba / file manager via web
-
-* Obiettivo: gestire i file di `/srv/media` (caricare, spostare, rinominare, eliminare) dal browser, senza client Samba.
-* Candidati: **File Browser** (`filebrowser/filebrowser`, leggero) o *FileBrowser Quantum*; in alternativa nessuno (Samba dal PC basta).
-* Se adottato: compartment dedicato con bind `/srv/media` (stessi permessi/gruppo `media`, nessun `:Z`), dietro Caddy (`files.familynet.fyi`), utenti propri; resta dentro la quota XFS.
-* Da decidere: utilità reale rispetto a Samba + rischio di un'altra interfaccia con accesso in scrittura ai media.
 
 ## 16. Spostamento del NUC su Wi-Fi
 
@@ -87,3 +72,18 @@ Al momento dello spostamento:
 * Oggi `/srv/media` è limitato a 200 GB dalla quota XFS (runbook 9.1) sul disco di sistema da 238 GB.
 * Quando servirà più spazio: disco USB (meglio con alimentazione propria), eventualmente cifrato, montato su `/srv/media`.
 * Da prevedere: avvio di Jellyfin/Samba/torrent solo con disco montato (`RequiresMountsFor=`), cartella vuota non scrivibile se il disco manca, etichetta SELinux `samba_share_t`, spostamento dei media, rimozione della quota.
+
+## 20. Actual Budget: server di prova e import dati
+
+* Obiettivo: provare **Actual Budget** (gestione budget personale, open source) self-hosted e importare dati reali.
+* Compartment `actual` con immagine `actualbudget/actual-server`, volume dati, porta `127.0.0.1:5006` → Caddy `budget.familynet.fyi`.
+* Prove di import: file della banca (CSV/OFX/QIF), eventuale export da altri strumenti (YNAB, ecc.); regole di categorizzazione.
+* Dati sensibili: password del server, backup incluso automaticamente (volume in `/home/qm-actual`, runbook 12); valutare la cifratura end-to-end integrata di Actual.
+* Al termine: decidere se tenerlo e documentarlo nel runbook.
+
+## 19. Client Samba / file manager via web
+
+* Obiettivo: gestire i file di `/srv/media` (caricare, spostare, rinominare, eliminare) dal browser, senza client Samba.
+* Candidati: **File Browser** (`filebrowser/filebrowser`, leggero) o *FileBrowser Quantum*; in alternativa nessuno (Samba dal PC basta).
+* Se adottato: compartment dedicato con bind `/srv/media` (stessi permessi/gruppo `media`, nessun `:Z`), dietro Caddy (`files.familynet.fyi`), utenti propri; resta dentro la quota XFS.
+* Da decidere: utilità reale rispetto a Samba + rischio di un'altra interfaccia con accesso in scrittura ai media.

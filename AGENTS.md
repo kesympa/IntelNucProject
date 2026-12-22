@@ -76,7 +76,7 @@ Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con rout
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
 * **Open point 1**: client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
-* Poi, nell'ordine: test sottotitoli/audio (18), Actual Budget (20), diagramma di rete (17).
-* Facoltativi o futuri: file manager via web (19), Wi-Fi (16, preparato), disco esterno (13).
+* Poi, nell'ordine: test sottotitoli/audio (18), diagramma di rete (17).
+* Futuri: Wi-Fi (16, preparato), disco esterno (13), Actual Budget (20), file manager via web (19).
 
 Prossimo passo: open point 1.
