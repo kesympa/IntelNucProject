@@ -69,7 +69,9 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 > **Esito prova perdite 2026-12-22:** nessun pacchetto fuori dal server VPN con processo VPN ucciso, gluetun ucciso, gluetun e qBittorrent riavviati; il download riprende da solo. Il controllo (connessione voluta fuori dalla VPN) è stato rilevato.
 > * quadletman precompila `Z` nei nuovi *Bind Mounts*: cancellarlo per `/srv/media`.
-> * Riavviando gluetun il pod si svuota e si chiude: il riavvio segnala errore, poi riparte da solo. L'auto-update potrebbe scambiarlo per un aggiornamento fallito. Rimedio da provare: *Exit policy* del pod `vpn` = `continue`.
+> * Pod `vpn` con *Exit policy* `continue`: senza, riavviare gluetun chiude il pod e segnala errore (l'auto-update lo scambierebbe per un aggiornamento fallito). Riprovato: riavvio senza errori, nessuna perdita.
+> * L'auto-update riavvia l'intero pod (`vpn-pod.service`).
+> * `https://torrent.familynet.fyi` già attivo dietro Caddy.
 
 - [x] **1. [A]** Permessi sui media, con copia di quelli attuali:
   ```bash
