@@ -4,7 +4,7 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 3 | AdGuard Home: prova opt-in, poi tenere o rimuovere | media | in prova |
+| 3 | AdGuard Home: rimozione | media | deciso, da eseguire |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
@@ -46,22 +46,10 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del punto 15. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
 * Opzionale: cartelle `downloads/incomplete` e `downloads/complete`, libreria Jellyfin che punta a `complete`.
 
-## 3. AdGuard Home: tenere o rimuovere
+## 3. AdGuard Home: rimozione
 
-* Non usato come DNS della casa (nessuna ridondanza) né nel design di rete (split DNS tenuto solo come alternativa futura, [network_findings.md](network_findings.md)).
-* Decisione (2026-12-22): **si prova** su 1–2 dispositivi; se non convince si rimuove.
-* Al termine della prova:
-  * **Tenere** per prova opt-in (DNS `192.168.11.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
-  * **Rimuovere**: eliminare il compartment `adguard` in quadletman, il blocco `@adguard` nel Caddyfile, il servizio firewall `dns`; poi `ip_unprivileged_port_start` torna a 80 (S14) e `ip_nonlocal_bind` si toglie (S22).
-* Nota (ex S22, chiuso 2026-12-21): `net.ipv4.ip_nonlocal_bind=1` in `/etc/sysctl.d/99-rootless-ports.conf` vale per tutto il sistema ma serve solo ad AdGuard (bind DNS su `192.168.11.111` al boot). Rischio basso.
-  * Se si rimuove AdGuard: togliere la riga e `sudo sysctl --system`.
-  * Se si tiene: provare a togliere la riga e verificare dopo un riavvio che AdGuard parta (riavvio automatico del container); se non parte, rimetterla.
-* Già verificato (2026-12-22): blocco pubblicità (`doubleclick.net` → `0.0.0.0`) e DNSSEC (`dnssec-failed.org` → `SERVFAIL`, flag `ad` su `cloudflare.com`).
-* Durante la prova:
-  * **DNSSEC**: *Settings → DNS settings → Enable DNSSEC* → verifica con `dig @192.168.11.111 dnssec-failed.org` (atteso `SERVFAIL`) e `dig +dnssec @192.168.11.111 cloudflare.com` (flag `ad`)
-  * **Upstream cifrati** (DNS-over-TLS / DNS-over-HTTPS verso l'esterno): es. `tls://1.1.1.1`, `https://dns.quad9.net/dns-query` → il provider Internet non vede le query
-  * **DNS-over-TLS verso i client** (es. Android *Private DNS*): AdGuard → *Encryption settings* con un certificato valido (es. `dns.familynet.fyi`, da Caddy o dedicato) e porta 853 pubblicata e aperta nel firewall; più complesso, da valutare dopo i due punti precedenti
-* Rivalutabile come DNS della casa solo con un secondo resolver.
+* Decisione (2026-12-22): provato, si rimuove. Backup, rimozione e reinstallazione: [adguard.md](../runbook/adguard.md).
+* Dopo la rimozione: aggiornare runbook (0, 1.3, 1.4, 1.5, 5.3, 7, 10, 11), `AGENTS.md` e ADR-001, poi chiudere questo punto.
 
 ## 6. Pulizia backup della migrazione
 

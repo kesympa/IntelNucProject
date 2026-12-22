@@ -17,13 +17,14 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 | Cosa | Dove |
 |---|---|
 | Configurazione attuale, comandi, verifiche | `Docs/project-plan/runbook_home_lab.md` (fonte di verità) |
-| Procedure passo passo | `Docs/runbook/` (`cambio-subnet.md` con lo script `homelab-subnet`) |
+| Procedure passo passo | `Docs/runbook/` (`cambio-subnet.md` con lo script `homelab-subnet`; `adguard.md`) |
 | Decisioni e motivazioni | `Docs/adr/ADR-001…004` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin) |
 | Cosa resta da fare | `Docs/project-plan/open_points.md` |
 | Revisione di rete | `Docs/project-plan/network_findings.md` (nessuna voce aperta; esito e alternative valutate) |
 | Revisione di sicurezza | `Docs/project-plan/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
 | Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/`, `tailscale/` |
 | Quadlet di riferimento | `Other/quadlets/` |
+| Obsoleto, non usare | `Docs/old/` |
 
 ## 3. Regole di lavoro (concordate con l'utente)
 
@@ -74,7 +75,7 @@ La parte **console** è gestita da OpenTofu (`OpenTofu/tailscale/`, dal 2026-12-
 Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con route `/32` e grants, Caddy con header di sicurezza, Jellyfin con transcodifica QSV e app sulla TV Samsung, Samba solo SMB3, quota XFS 200 GB su `/srv/media`, backup restic giornaliero su Cloudflare R2, notifiche ntfy + healthcheck giornaliero, record DNS anti-spoofing (SPF/DMARC/null MX), CAA, Cloudflare e Tailscale gestiti con OpenTofu.
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
-* **Open point 3**: AdGuard in prova, poi tenere o rimuovere (decide anche su `ip_nonlocal_bind`).
+* **Open point 3**: AdGuard da rimuovere (`Docs/runbook/adguard.md` sez. 7–8), poi aggiornare il runbook.
 * **Open point 15 → 1**: gerarchia delle cartelle media, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
 * Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete, avviso R2, pulizia backup migrazione dopo il 2027-01-16.
 
