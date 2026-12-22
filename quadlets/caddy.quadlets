@@ -8,6 +8,11 @@ Group=983
 VolumeName=caddy-config
 Group=983
 ---
+# FileName=caddy-cloudflare
+[Build]
+ImageTag=localhost/caddy-cloudflare:latest
+SetWorkingDirectory=/home/qm-caddy/builds/caddy-cloudflare
+---
 # FileName=caddy
 [Unit]
 Description=quadletman caddy/caddy
