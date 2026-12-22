@@ -76,6 +76,7 @@ Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con rout
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
 * **Open point 15 → 1**: gerarchia delle cartelle media, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
-* Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete.
+* Poi, nell'ordine: tema Jellyfin per la TV (14), test sottotitoli/audio (18), Wake-on-LAN (22), Actual Budget (20), diagramma di rete (17), Alexa (21).
+* Facoltativi o futuri: file manager via web (19), Wi-Fi (16, preparato), disco esterno (13).
 
-Prossimo passo: lo sceglie l'utente.
+Prossimo passo: open point 15.

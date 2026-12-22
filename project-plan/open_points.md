@@ -4,17 +4,17 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
-| 13 | Disco esterno per i media | bassa | futuro |
-| 14 | Tema Jellyfin leggibile dalla TV | bassa | da fare |
-| 15 | Gerarchia delle cartelle media | media | da decidere (prima del torrent) |
-| 16 | Spostamento del NUC su Wi-Fi | bassa | preparato, da eseguire se serve |
-| 17 | Diagramma di rete (Excalidraw / draw.io) | bassa | da fare |
+| 15 | Gerarchia delle cartelle media | alta | da decidere (prima del torrent) |
+| 1 | Torrent client in un compartment quadletman | alta | da fare, dopo il 15 |
+| 14 | Tema Jellyfin leggibile dalla TV | media | da fare |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
-| 19 | Client Samba / file manager via web | bassa | da decidere |
-| 20 | Actual Budget: server di prova e import dati | media | da provare |
-| 21 | Integrazioni con Alexa | bassa | da valutare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
+| 20 | Actual Budget: server di prova e import dati | media | da provare |
+| 17 | Diagramma di rete (Excalidraw / draw.io) | bassa | da fare |
+| 21 | Integrazioni con Alexa | bassa | da valutare |
+| 19 | Client Samba / file manager via web | bassa | facoltativo, da decidere |
+| 16 | Spostamento del NUC su Wi-Fi | futuro | preparato, da eseguire se serve |
+| 13 | Disco esterno per i media | futuro | quando servirà più spazio |
 
 ---
 
