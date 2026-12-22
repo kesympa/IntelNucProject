@@ -6,7 +6,6 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 |---|---|---|---|
 | 3 | AdGuard Home: rimozione | media | deciso, da eseguire |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
-| 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
 | 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
 | 13 | Disco esterno per i media | bassa | futuro |
@@ -50,19 +49,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 
 * Decisione (2026-12-22): provato, si rimuove. Backup, rimozione e reinstallazione: [adguard.md](../runbook/adguard.md).
 * Dopo la rimozione: aggiornare runbook (0, 1.3, 1.4, 1.5, 5.3, 7, 10, 11), `AGENTS.md` e ADR-001, poi chiudere questo punto.
-
-## 6. Pulizia backup della migrazione
-
-* `/root/homelab-backup-20261219/` (unità rootful, `/var/lib/jellyfin`, `quadletman.db`, `smb.conf.orig`, RPM `quadletman-0.5.5-0.beta.1.fc42.noarch.rpm`, non necessario: il pacchetto arriva dal repository `quadletman`).
-* Dopo 2–4 settimane senza problemi:
-  ```bash
-  sudo rm -rf /root/homelab-backup-20261219
-  ```
-* Eliminare anche il backup del cambio subnet: `sudo rm -rf /root/homelab-subnet-backup`.
-* Verificare anche che il vecchio volume Podman `caddy-caddy-etc` non esista più:
-  ```bash
-  cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 podman volume ls
-  ```
 
 ## 8. `Containerfile` di Caddy modificabile da quadletman (opzionale)
 

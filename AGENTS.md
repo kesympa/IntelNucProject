@@ -77,6 +77,6 @@ Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con rout
 In sospeso (vedi `open_points.md` per l'elenco completo):
 * **Open point 3**: AdGuard da rimuovere (`Docs/runbook/adguard.md` sez. 7–8), poi aggiornare il runbook.
 * **Open point 15 → 1**: gerarchia delle cartelle media, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
-* Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete, avviso R2, pulizia backup migrazione dopo il 2027-01-16.
+* Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete, avviso R2.
 
 Prossimo passo: lo sceglie l'utente.
