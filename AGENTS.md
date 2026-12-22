@@ -20,7 +20,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 | Procedure passo passo | `Docs/runbook/` (`cambio-subnet.md` con lo script `homelab-subnet`; `adguard.md`) |
 | Decisioni e motivazioni | `Docs/adr/ADR-001…005` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin, gerarchia media) |
 | Cosa resta da fare | `Docs/project-plan/open_points.md` |
-| Progetto torrent (open point 1) | `Docs/project-plan/torrent_project.md` |
+| Progetto torrent (open point 1) | `Docs/project-plan/torrent_project.md` (progetto), `torrent_plan.md` (passi) |
 | Revisione di rete | `Docs/project-plan/network_findings.md` (nessuna voce aperta; esito e alternative valutate) |
 | Revisione di sicurezza | `Docs/project-plan/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
 | Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/`, `tailscale/` |

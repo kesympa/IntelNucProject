@@ -1,6 +1,7 @@
 # Progetto torrent — dalla ricerca alla TV
 
-* **Stato:** progetto da approvare, nulla installato (open point 1)
+* **Stato:** approvato il 2026-12-22, nulla installato (open point 1)
+* **Piano:** [torrent_plan.md](torrent_plan.md)
 * **Aggiornato:** 2026-12-22
 
 ## 1. Obiettivo
@@ -139,7 +140,6 @@ Ogni fase si ferma se la verifica non passa.
 
 * Rete condivisa in quadletman: rete del container gluetun oppure pod con soli gluetun e qBittorrent. Si sceglie quella che supera le verifiche della sezione 10.
 * Seerr: scelta di cartella e profilo per singola richiesta. Se non è possibile, i titoli per bambini si aggiungono da Radarr/Sonarr.
-* Supporto ntfy in Sonarr (in Radarr è documentato).
 
 ## Fonti
 

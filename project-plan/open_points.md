@@ -4,7 +4,7 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 1 | Torrent client in un compartment quadletman | alta | in progettazione ([documento](torrent_project.md)) |
+| 1 | Torrent client in un compartment quadletman | alta | progetto approvato, da realizzare ([piano](torrent_plan.md)) |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
 | 17 | Diagramma di rete (Excalidraw / draw.io) | bassa | da fare |
 | 16 | Spostamento del NUC su Wi-Fi | futuro | preparato, da eseguire se serve |
@@ -16,7 +16,7 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 ## 1. Torrent client (quadlet)
 
-Progetto a parte: [torrent_project.md](torrent_project.md) (obiettivo, opzioni, verifiche, decisioni).
+Progetto a parte: [torrent_project.md](torrent_project.md) (obiettivo, opzioni, decisioni) e [torrent_plan.md](torrent_plan.md) (passi).
 
 ## 18. Jellyfin: test sottotitoli e tracce audio multiple
 
