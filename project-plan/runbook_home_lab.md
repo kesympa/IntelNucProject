@@ -481,8 +481,18 @@ Aggiornamento dell'app: riattivare *Developer mode* e ripetere il punto 2. Contr
 
 * Utenti: `Admin` (solo amministrazione, vede tutto, unico che può eliminare i media), `Adulti` (condiviso dai due adulti), `Bestiette` (condiviso dai bambini).
 * Lingua: contenuti degli adulti in inglese, dei bambini in italiano.
-* `/media/Adulti/Musica` non ha una libreria.
+* `/media/Adulti/Musica` è vuota e non ha una libreria.
 * Accesso per utente: Dashboard → Users → *utente* → Access, con *Enable access to all libraries* disattivato. Una libreria nuova o ricreata va spuntata di nuovo per ogni utente.
+
+### 6.3 Tema: Nebula — 2026-12-22
+Dashboard → *Branding* → *Custom CSS code* (vale per tutti i client web, app TV Samsung compresa):
+```css
+@import url('https://cdn.jsdelivr.net/gh/nemesbak/jellyfin-nebula@2/nebula.css');
+```
+* Solo CSS: nessun plugin né script. Il carosello opzionale del tema richiede JavaScript: non installato.
+* `@2` = sempre l'ultima versione 2.x, caricata da jsDelivr a ogni client; per bloccarla indicare la versione esatta (es. `@2.0.0`).
+* Se l'interfaccia si rompe (es. dopo un aggiornamento): eliminare la riga, salvare, ricaricare la pagina.
+* Fonte: https://github.com/nemesbak/jellyfin-nebula
 
 ---
 

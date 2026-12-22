@@ -4,7 +4,6 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 14 | Tema Jellyfin leggibile dalla TV | alta | da fare |
 | 1 | Torrent client in un compartment quadletman | alta | da fare |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
@@ -46,16 +45,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Oggi `/srv/media` è limitato a 200 GB dalla quota XFS (runbook 9.1) sul disco di sistema da 238 GB.
 * Quando servirà più spazio: disco USB (meglio con alimentazione propria), eventualmente cifrato, montato su `/srv/media`.
 * Da prevedere: avvio di Jellyfin/Samba/torrent solo con disco montato (`RequiresMountsFor=`), cartella vuota non scrivibile se il disco manca, etichetta SELinux `samba_share_t`, spostamento dei media, rimozione della quota.
-
-## 14. Tema Jellyfin leggibile dalla TV
-
-* Obiettivo: testi più grandi e contrasto migliore sulla TV Samsung (app Tizen = interfaccia web di Jellyfin).
-* Dove: Dashboard → *General* → *Custom CSS* (vale per tutti i client) oppure, per singolo utente, *Settings → Display* (tema, dimensione).
-* Opzioni da provare:
-  * temi integrati (*Dark*, *Purple Haze*, …) da *Settings → Display → Theme*
-  * CSS personalizzato con font più grande, es. `html { font-size: 115%; }`
-  * temi della community via `@import` nel *Custom CSS* (es. *ElegantFin*, *Ultrachromic*): verificare compatibilità con la versione di Jellyfin e con l'app Tizen
-* Verifica: leggibilità dal divano su menu, titoli e sottotitoli; nessun impatto sui client mobile.
 
 ## 16. Spostamento del NUC su Wi-Fi
 

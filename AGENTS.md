@@ -75,8 +75,8 @@ La parte **console** è gestita da OpenTofu (`OpenTofu/tailscale/`, dal 2026-12-
 Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con route `/32` e grants, Caddy con header di sicurezza, Jellyfin con transcodifica QSV e app sulla TV Samsung, Samba solo SMB3, quota XFS 200 GB su `/srv/media`, cartelle media e librerie Jellyfin separate per adulti e bambini, backup restic giornaliero su Cloudflare R2, notifiche ntfy + healthcheck giornaliero, record DNS anti-spoofing (SPF/DMARC/null MX), CAA, Cloudflare e Tailscale gestiti con OpenTofu.
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
-* **Open point 14 → 1**: tema Jellyfin per la TV, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
+* **Open point 1**: client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
 * Poi, nell'ordine: test sottotitoli/audio (18), Wake-on-LAN (22), Actual Budget (20), diagramma di rete (17), Alexa (21).
 * Facoltativi o futuri: file manager via web (19), Wi-Fi (16, preparato), disco esterno (13).
 
-Prossimo passo: open point 14.
+Prossimo passo: open point 1.
