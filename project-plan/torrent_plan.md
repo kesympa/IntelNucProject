@@ -97,7 +97,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
   sudo nft add rule inet leaktest out meta skuid qm-torrent oifname eno1 ip daddr != <IP server VPN> counter log prefix '"LEAK "'
   ```
   Eseguire in sequenza: `podman stop` di gluetun, riavvio di gluetun, riavvio di qBittorrent. Atteso: download fermo a VPN spenta, ripresa da solo dopo, nessuna riga `LEAK` verso altri utenti torrent (ammesse solo le connessioni di avvio di gluetun). Alla fine `sudo nft delete table inet leaktest`.
-- [ ] **7. [A]** Riavvio del NUC a metà download (chiedere prima all'utente): il download riprende da solo e l'IP è ancora quello della VPN.
+- [x] **7. [A]** Riavvio del NUC a metà download (chiedere prima all'utente): il download riprende da solo e l'IP è ancora quello della VPN.
 - [ ] **8. [A]** Il file finito ha gruppo `media`; si modifica da Samba e lo può eliminare `qm-jellyfin`.
 
 ### Attività 3: Prowlarr e siti di ricerca
