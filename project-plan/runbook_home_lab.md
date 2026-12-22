@@ -149,6 +149,8 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && 
 
 ## 2. Tailscale
 
+> ℹ️ **Perché Tailscale**: la linea di casa non ha un IP pubblico statico ed è dietro CGNAT, quindi una VPN classica (sul router o WireGuard sul NUC) non sarebbe raggiungibile da fuori, nemmeno con il DDNS. Tailscale si collega dall'interno verso l'esterno: nessun IP pubblico e nessuna porta aperta sul router.
+
 ```bash
 sudo dnf install -y tailscale
 sudo systemctl enable --now tailscaled
