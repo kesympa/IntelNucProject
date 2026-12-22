@@ -70,7 +70,7 @@ Seerr ─▶ Radarr / Sonarr ─▶ Prowlarr ─(proxy di gluetun)─▶ siti di
 
 * gluetun con OpenVPN. Servono utente, password, certificato e chiave di una **configurazione manuale** creata nell'account CyberGhost: diversi dal login. Li inserisce l'utente come secret; gluetun li legge dai file dei secret, non da variabili d'ambiente.
 * Paese: uno in cui CyberGhost consente il torrent, impostato sia nella configurazione CyberGhost sia in gluetun.
-* **Doppio blocco**: il firewall di gluetun **e** qBittorrent legato all'interfaccia `tun0`. Se uno manca, l'altro impedisce l'uscita dalla linea di casa. qBittorrent parte solo quando gluetun è attivo e viene **riavviato insieme a lui** (anche dopo un aggiornamento automatico), altrimenti resterebbe senza rete.
+* **Due protezioni indipendenti** se la VPN cade: il firewall di gluetun lascia uscire il traffico solo dalla VPN; qBittorrent è impostato per usare solo la VPN (interfaccia `tun0`). Il download si ferma e riprende quando la VPN torna. qBittorrent parte solo quando gluetun è attivo e viene **riavviato insieme a lui** (anche dopo un aggiornamento automatico), altrimenti resterebbe senza rete.
 * Anche le ricerche di Prowlarr passano dalla VPN, con il proxy HTTP interno di gluetun. Radarr, Sonarr e Seerr usano la linea normale (solo dati sui titoli).
 * Nella rete della VPN stanno **solo** gluetun e qBittorrent.
 * La pagina di qBittorrent è pubblicata dal container gluetun, solo su `127.0.0.1` e su una porta diversa da 8080 (quadletman).
@@ -90,10 +90,16 @@ Seerr ─▶ Radarr / Sonarr ─▶ Prowlarr ─(proxy di gluetun)─▶ siti di
 
 ## 7. Destinazioni e qualità
 
-| Per chi | Cartelle | Profilo | Lingua audio |
-|---|---|---|---|
-| Adulti (predefinito) | `Adulti/Film`, `Adulti/Serie`, `Adulti/Anime` | `Adulti` | inglese o originale |
-| Bambini | `Bestiette/Film`, `Bestiette/Serie` | `Bestiette` | **italiano obbligatorio** |
+| Per chi | Cartelle | Lingua originale del titolo | Audio | Profilo |
+|---|---|---|---|---|
+| Adulti | `Adulti/Film`, `Adulti/Serie`, `Adulti/Anime` | inglese, giapponese, italiano | originale | `Originale` (predefinito) |
+| Adulti | le stesse | tutte le altre | italiano | `Italiano` |
+| Bambini | `Bestiette/Film`, `Bestiette/Serie` | qualsiasi | **italiano obbligatorio** | `Italiano` |
+
+* Il profilo non cambia da solo in base alla lingua originale: per un titolo di altra lingua (es. francese, coreano) si sceglie `Italiano` nella richiesta.
+* **Un titolo, una destinazione**: ogni film o serie esiste una volta sola, per gli adulti o per i bambini.
+* Serie: **una stagione per richiesta**. Eliminazione a mano; avviso ntfy sotto 40 GB liberi.
+* Siti di ricerca: solo pubblici.
 
 * Qualità: 1080p preferita, 720p accettata, **niente 4K**; massimo indicativo 15 GB a film, 4 GB a episodio.
 * Nessuna sostituzione automatica con versioni migliori: evita download doppi e conserva i sottotitoli già scaricati.
@@ -134,12 +140,6 @@ Ogni fase si ferma se la verifica non passa.
 * Rete condivisa in quadletman: rete del container gluetun oppure pod con soli gluetun e qBittorrent. Si sceglie quella che supera le verifiche della sezione 10.
 * Seerr: scelta di cartella e profilo per singola richiesta. Se non è possibile, i titoli per bambini si aggiungono da Radarr/Sonarr.
 * Supporto ntfy in Sonarr (in Radarr è documentato).
-
-## 12. Decisioni dell'utente ancora aperte
-
-1. Siti di ricerca: solo pubblici, o anche siti privati con un account? Cambia le regole di condivisione e l'uso della VPN nelle ricerche.
-2. Stesso titolo in inglese per gli adulti e in italiano per i bambini: serve? Radarr e Sonarr tengono ogni titolo **una volta sola**. Proposta: un titolo, una destinazione.
-3. Serie: quanto scaricare per richiesta e chi libera spazio? Proposta: una stagione alla volta, eliminazione a mano, avviso ntfy quando restano meno di 40 GB.
 
 ## Fonti
 
