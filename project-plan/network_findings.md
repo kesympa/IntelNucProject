@@ -26,7 +26,7 @@ Dettaglio motivato: [ADR-001](../adr/ADR-001-dns-record-pubblico.md) (DNS) · [A
 | **Con** Tailscale, ovunque | DNS pubblico Cloudflare → `192.168.11.111` | subnet route `/32` verso il solo NUC |
 
 * Design attuale mantenuto (funziona), con tre correzioni: route ridotta al solo NUC (**fatto** 2026-12-20, runbook 2), SSH e quadletman riservati all'admin nella policy Tailscale (**fatto** 2026-12-20, runbook 2.1), subnet di casa non comune (**fatto** 2026-12-22).
-* AdGuard: nessun ruolo nel design di rete → in prova, open point 3.
+* AdGuard: nessun ruolo nel design di rete → provato e rimosso il 2026-12-22.
 
 Alternative valutate, tenute per il futuro:
 * **Split DNS Tailscale** (`familynet.fyi` → AdGuard su `100.65.136.68`, route eliminata): un solo nome ovunque, niente forwarding; richiede AdGuard su IP Tailscale, rewrite `*.familynet.fyi → 100.65.136.68`, nameserver con *Restrict to domain* in console. Da riconsiderare se servisse eliminare del tutto la route.

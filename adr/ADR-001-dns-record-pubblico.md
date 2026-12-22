@@ -56,6 +56,6 @@ Motivo: B non è possibile con il Vodafone Station 6; C aggiunge complessità (o
 
 * La subnet di casa resta visibile nel DNS pubblico (impatto basso, accettato).
 * Su reti con *rebind protection* `*.familynet.fyi` può non risolvere → eccezione per `familynet.fyi` su quel router, oppure indirizzi `*.burro-tarpon.ts.net` (runbook 3).
-* AdGuard non ha ruolo nella risoluzione dei nomi: tenerlo (prova opt-in) o rimuoverlo è deciso in [open_points.md](../project-plan/open_points.md) punto 3.
+* AdGuard non ha ruolo nella risoluzione dei nomi: provato e rimosso il 2026-12-22 ([adguard.md](../runbook/adguard.md)).
 * Il cambio subnet di casa (network_findings N2) richiede l'aggiornamento del record `*` su Cloudflare.
 * Da rivalutare se si cambia router con supporto a record DNS locali (opzione B) o se si dispone di un secondo resolver (opzione C).

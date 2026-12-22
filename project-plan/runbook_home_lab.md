@@ -13,7 +13,6 @@ Ultimo aggiornamento: 2026-12-20 · Attività da fare: [open_points.md](open_poi
 | Samba | nativo (host) | `smb://smb.familynet.fyi/media` |
 | Caddy | compartment rootless `caddy` (`qm-caddy`) | porte host 80/443 |
 | Jellyfin | compartment rootless `jellyfin` (`qm-jellyfin`) | `https://jellyfin.familynet.fyi` |
-| AdGuard Home | compartment rootless `adguard` (`qm-adguard`) | `https://adguard.familynet.fyi` · DNS `192.168.11.111:53` |
 
 Regola: sull'host solo servizi di sistema (Cockpit, quadletman, Tailscale, Samba). Ogni altro servizio = container Podman rootless in un compartment quadletman. Nessun container rootful (`/etc/containers/systemd/` vuota).
 
@@ -33,11 +32,10 @@ Rete: `192.168.11.111` statico su `eno1`, gateway/DNS router `192.168.11.1`.
                                └──────────────────┬─────────────────────┘
                                                   ▼
  ┌──────────────────────── NUC  192.168.11.111 (eno1) · 100.65.136.68 (tailscale0) ───────────────────────┐
- │ firewalld FedoraServer: 22 ssh · 53 dns · 80 http · 443 https/http3 · 445/tcp samba                     │
+ │ firewalld FedoraServer: 22 ssh · 80 http · 443 https/http3 · 445/tcp samba                              │
  │                                                                                                         │
  │ :80/:443  Caddy (qm-caddy, Network=host, cert *.familynet.fyi)                                          │
  │    ├─ jellyfin.familynet.fyi ──► 127.0.0.1:8096 ─pasta─► Jellyfin   (qm-jellyfin)                       │
- │    ├─ adguard.familynet.fyi  ──► 127.0.0.1:3000 ─pasta─► AdGuard UI (qm-adguard)                        │
  │    ├─ cockpit.familynet.fyi  ──► https://127.0.0.1:9090 ─► Cockpit (host)                               │
  │    └─ altri nomi             ──► connessione chiusa                                                     │
  │                                                                                                         │
@@ -45,7 +43,6 @@ Rete: `192.168.11.111` statico su `eno1`, gateway/DNS router `192.168.11.1`.
  │    ├─ https://cockpit.burro-tarpon.ts.net    ──► https://127.0.0.1:9090  Cockpit                        │
  │    └─ https://quadletman.burro-tarpon.ts.net ──► http://127.0.0.1:8080   quadletman                     │
  │                                                                                                         │
- │ 192.168.11.111:53 tcp/udp ─pasta─► AdGuard DNS (opt-in)                                                 │
  │ :445  Samba  smb://smb.familynet.fyi/media                                                              │
  │ :22   OpenSSH (solo chiave)  LAN · subnet route · IP Tailscale (solo admin, policy 2.1)                 │
  └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -54,10 +51,8 @@ Rete: `192.168.11.111` statico su `eno1`, gateway/DNS router `192.168.11.1`.
 | Indirizzo | Da casa senza Tailscale | Da fuori con Tailscale |
 |---|---|---|
 | `https://jellyfin.familynet.fyi` | ✅ | ✅ (subnet route) |
-| `https://adguard.familynet.fyi` | ✅ | ✅ (subnet route) |
 | `https://cockpit.familynet.fyi` | ✅ | ✅ (subnet route) |
 | `smb://smb.familynet.fyi/media` | ✅ | ✅ (subnet route) |
-| DNS AdGuard `192.168.11.111` | ✅ | ✅ (subnet route) |
 | `https://cockpit.burro-tarpon.ts.net` | ❌ (serve Tailscale) | ✅ |
 | `https://quadletman.burro-tarpon.ts.net` | ❌ (serve Tailscale) | ✅ |
 | `ssh fedora-srv` (192.168.11.111) | ✅ | ✅ (subnet route) |
@@ -89,12 +84,10 @@ Host fedora-srv
 ```
 
 ### 1.3 sysctl
-`/etc/sysctl.d/99-rootless-ports.conf` — container rootless possono usare porte ≥ 53 (DNS 53, Caddy 80/443); AdGuard può fare bind su `192.168.11.111` anche se l'IP non è ancora attivo al boot:
+`/etc/sysctl.d/99-rootless-ports.conf` — container rootless possono usare porte ≥ 80 (Caddy 80/443):
 ```ini
-net.ipv4.ip_unprivileged_port_start=53
-net.ipv4.ip_nonlocal_bind=1
+net.ipv4.ip_unprivileged_port_start=80
 ```
-`ip_nonlocal_bind` vale per tutto il sistema ma serve solo ad AdGuard: si decide con l'open point 3 (rimuovere AdGuard → si toglie; tenerlo → provare senza, affidandosi al riavvio automatico del container).
 `/etc/sysctl.d/99-tailscale.conf` — necessario per il subnet router:
 ```ini
 net.ipv4.ip_forward=1
@@ -102,11 +95,11 @@ net.ipv6.conf.all.forwarding=1
 ```
 Applicare: `sudo sysctl --system`
 
-Nota: con `ip_unprivileged_port_start=53` qualsiasi utente locale può aprire porte 53–1023 (es. occupare 80/443 se Caddy è fermo). Compromesso accettato (2026-12-21, ex S14) per Caddy/AdGuard rootless; se AdGuard venisse rimosso il valore può salire a 80.
+Nota: con `ip_unprivileged_port_start=80` qualsiasi utente locale può aprire porte 80–1023 (es. occupare 80/443 se Caddy è fermo). Compromesso accettato (2026-12-21, ex S14) per Caddy rootless.
 
 ### 1.4 Firewall (zona `FedoraServer`: `eno1`, `tailscale0`, Wi-Fi `home-wifi`)
 ```bash
-sudo firewall-cmd --permanent --zone=FedoraServer --add-service={http,https,http3,dns,ssh}
+sudo firewall-cmd --permanent --zone=FedoraServer --add-service={http,https,http3,ssh}
 sudo firewall-cmd --permanent --zone=FedoraServer --add-port=445/tcp     # Samba solo SMB diretto (niente NetBIOS 137–139)
 sudo firewall-cmd --permanent --zone=FedoraServer --remove-service=cockpit   # Cockpit solo via Caddy / Tailscale Service (127.0.0.1)
 sudo firewall-cmd --reload
@@ -119,7 +112,7 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && 
 ```
 
 ### 1.5 DNS dell'host
-`systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`). Non va disabilitato: AdGuard ascolta solo su `192.168.11.111:53`, quindi non c'è conflitto.
+`systemd-resolved` resta di default (stub su `127.0.0.53`/`127.0.0.54`).
 
 ### 1.6 Software host aggiuntivo
 * Nessun repository di terze parti oltre a `quadletman` e `tailscale`. Rimossi il 2026-12-21 (ex S12): `intel-media-driver`, `libva-utils`, `rpmfusion-nonfree-release` + dipendenze inutilizzate (~200 MB). La transcodifica Quick Sync usa driver `iHD` e `ffmpeg` **interni all'immagine Jellyfin**; l'host fornisce solo kernel `i915`, firmware e `/dev/dri/renderD128`. Diagnostica: `vainfo` dentro il container (sez. 6).
@@ -134,7 +127,7 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && 
 ### 1.7 Rete: cavo (attivo) e Wi-Fi (riserva)
 * Cavo: profilo `Wired connection 1` su `eno1`, IP statico `192.168.11.111/24`, gateway/DNS `192.168.11.1`, zona `FedoraServer` (`nmcli connection modify "Wired connection 1" connection.zone FedoraServer`).
 * Wi-Fi `wlp1s0` (Intel AC): radio attiva, nessuna connessione. Risparmio energetico Wi-Fi disattivato per tutti i profili: `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` (`wifi.powersave = 2`).
-* Passaggio al Wi-Fi mantenendo lo **stesso IP** (record Cloudflare, route Tailscale `/32`, porta DNS di AdGuard e `ssh fedora-srv` non cambiano) con `/usr/local/sbin/homelab-wifi`:
+* Passaggio al Wi-Fi mantenendo lo **stesso IP** (record Cloudflare, route Tailscale `/32` e `ssh fedora-srv` non cambiano) con `/usr/local/sbin/homelab-wifi`:
   ```bash
   sudo homelab-wifi prepare "<SSID>"   # crea il profilo home-wifi (IP 192.168.11.111, zona FedoraServer), chiede la password, non si connette
   sudo homelab-wifi switch             # cavo giù, Wi-Fi su; se il router non risponde entro 90 s torna al cavo da solo
@@ -367,11 +360,6 @@ quadletman → compartment `caddy` → *Volumes* → `proxy-conf` → *Files* �
 		reverse_proxy 127.0.0.1:8096
 	}
 
-	@adguard host adguard.familynet.fyi
-	handle @adguard {
-		reverse_proxy 127.0.0.1:3000
-	}
-
 	@cockpit host cockpit.familynet.fyi
 	handle @cockpit {
 		reverse_proxy https://127.0.0.1:9090 {
@@ -399,7 +387,7 @@ Modifica e applicazione (quadletman):
 
 ### 5.4 Aggiungere un nuovo servizio (tutto da quadletman)
 Esempio: `photos.familynet.fyi`, porta host `<PORTA>`.
-Porte host già usate: 22, 53, 80, 443, 445, 3000, 8080, 8096, 9090, 41641/udp (Tailscale).
+Porte host già usate: 22, 80, 443, 445, 8080, 8096, 9090, 41641/udp (Tailscale).
 
 1. **Compartment** — quadletman → *New* compartment (es. `immich`) → container:
    * Ports: `127.0.0.1:<PORTA>:<PORTA_CONTAINER>` (solo loopback)
@@ -480,34 +468,9 @@ Aggiornamento dell'app: riattivare *Developer mode* e ripetere il punto 2. Contr
 
 ---
 
-## 7. Compartment `adguard` (DNS opzionale)
+## 7. AdGuard Home (rimosso)
 
-Unità generata (`/home/qm-adguard/.config/containers/systemd/ad-guard-home.container`):
-```ini
-[Container]
-Image=docker.io/adguard/adguardhome:latest
-ContainerName=adguard-ad-guard-home
-Network=pasta
-PublishPort=192.168.11.111:53:53/tcp
-PublishPort=192.168.11.111:53:53/udp
-PublishPort=127.0.0.1:3000:3000/tcp
-Volume=adguard-adguardhome-work.volume:/opt/adguardhome/work:Z
-Volume=adguard-adguardhome-conf.volume:/opt/adguardhome/conf:Z
-AutoUpdate=registry
-[Service]
-Restart=always
-```
-* DNS **opt-in**: il router continua a distribuire il proprio DNS; solo i dispositivi configurati a mano usano `192.168.11.111`. Se il NUC è spento, gli altri dispositivi non perdono Internet.
-* Da remoto il DNS `192.168.11.111` è raggiungibile tramite il subnet router.
-
-Configurazione iniziale (fatta il 2026-12-20): wizard su `https://adguard.familynet.fyi`
-* Admin web interface: *All interfaces*, porta **3000**
-* DNS server: *All interfaces*, porta **53**
-* Creare utente amministratore.
-* Pagina *Set up your devices*: solo istruzioni, **non** configurare il router (ADR-001).
-* A fine wizard il browser va su `http://adguard.familynet.fyi:3000` (irraggiungibile, normale): riaprire `https://adguard.familynet.fyi` e fare login.
-
-Uso sul dispositivo: impostare DNS manuale `192.168.11.111` (con un secondario es. `1.1.1.1` se si vuole resilienza a NUC spento).
+Provato e rimosso il 2026-12-22. Reinstallazione, configurazione e ripristino dal backup (`/etc/homelab/adguard-backup.tar.gz`, compreso in restic): [adguard.md](../runbook/adguard.md).
 
 ---
 
@@ -637,7 +600,7 @@ sudo mount -t cifs //smb.familynet.fyi/media ~/Applications/samba -o rw,username
 |---|---|---|
 | Pacchetti Fedora | `dnf5-automatic.timer` (sistema) | ogni giorno 06:00 (+0–60 min, o al boot se il NUC era spento); reboot solo se necessario (+5 min) |
 | Tailscale | auto-update integrato | al rilascio |
-| Jellyfin, AdGuard | `podman-auto-update.timer` (utenti `qm-jellyfin`, `qm-adguard`) | ogni giorno ~00:00; rollback automatico se il nuovo container non parte; immagini vecchie rimosse (`podman image prune`, incluso nell'unità di sistema) |
+| Jellyfin | `podman-auto-update.timer` (utente `qm-jellyfin`) | ogni giorno ~00:00; rollback automatico se il nuovo container non parte; immagini vecchie rimosse (`podman image prune`, incluso nell'unità di sistema) |
 | Caddy | `caddy-rebuild.timer` (utente `qm-caddy`) | il 1° del mese 04:30 (+0–60 min); riavvio solo se l'immagine cambia |
 
 **Pacchetti Fedora** — `/etc/dnf/automatic.conf` (sovrascrive `/usr/share/dnf5/dnf5-plugins/automatic.conf`):
@@ -658,10 +621,9 @@ journalctl -u dnf5-automatic -n 30          # esito ultimo run
 ```
 Reboot non presidiato sicuro: disco sbloccato da TPM, tutti i servizi/compartment ripartono da soli.
 
-**Jellyfin / AdGuard** (richiede `AutoUpdate=registry` nel container, impostato da quadletman):
+**Jellyfin** (richiede `AutoUpdate=registry` nel container, impostato da quadletman):
 ```bash
 cd / && sudo -u qm-jellyfin XDG_RUNTIME_DIR=/run/user/984 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/984/bus systemctl --user enable --now podman-auto-update.timer
-cd / && sudo -u qm-adguard  XDG_RUNTIME_DIR=/run/user/986 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/986/bus systemctl --user enable --now podman-auto-update.timer
 # verifica senza aggiornare
 cd / && sudo -u qm-jellyfin XDG_RUNTIME_DIR=/run/user/984 podman auto-update --dry-run
 ```
@@ -716,7 +678,7 @@ cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=
 **Stato di tutti i timer:**
 ```bash
 systemctl list-timers dnf5-automatic.timer
-for u in qm-caddy qm-jellyfin qm-adguard; do id=$(id -u $u); cd / && sudo -u $u XDG_RUNTIME_DIR=/run/user/$id DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$id/bus systemctl --user list-timers --no-pager; done
+for u in qm-caddy qm-jellyfin; do id=$(id -u $u); cd / && sudo -u $u XDG_RUNTIME_DIR=/run/user/$id DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$id/bus systemctl --user list-timers --no-pager; done
 ```
 
 ---
@@ -724,10 +686,9 @@ for u in qm-caddy qm-jellyfin qm-adguard; do id=$(id -u $u); cd / && sudo -u $u 
 ## 11. Verifiche rapide
 
 ```bash
-sudo ss -tulpnH | grep -E ':(53|80|443|3000|8080|8096|9090) '
+sudo ss -tulpnH | grep -E ':(80|443|8080|8096|9090) '
 curl -sI https://jellyfin.familynet.fyi | head -1
 dig +short jellyfin.familynet.fyi                 # → 192.168.11.111
-dig +short @192.168.11.111 fedoraproject.org       # AdGuard
 sudo tailscale serve status
 tailscale status
 curl -sI https://cockpit.burro-tarpon.ts.net | head -1

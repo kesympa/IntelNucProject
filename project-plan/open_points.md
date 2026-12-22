@@ -4,7 +4,6 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 3 | AdGuard Home: rimozione | media | deciso, da eseguire |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
 | 12 | Avviso sull'uso di R2 (solo se gratuito) | media | da verificare |
@@ -44,11 +43,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * verifiche: IP pubblico visto dal container = server CyberGhost; con gluetun fermo qBittorrent senza rete; nessun DNS leak
 * Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del punto 15. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
 * Opzionale: cartelle `downloads/incomplete` e `downloads/complete`, libreria Jellyfin che punta a `complete`.
-
-## 3. AdGuard Home: rimozione
-
-* Decisione (2026-12-22): provato, si rimuove. Backup, rimozione e reinstallazione: [adguard.md](../runbook/adguard.md).
-* Dopo la rimozione: aggiornare runbook (0, 1.3, 1.4, 1.5, 5.3, 7, 10, 11), `AGENTS.md` e ADR-001, poi chiudere questo punto.
 
 ## 8. `Containerfile` di Caddy modificabile da quadletman (opzionale)
 
@@ -98,7 +92,7 @@ Al momento dello spostamento:
 1. `sudo homelab-wifi prepare "<SSID>"` (anche in anticipo, con il cavo ancora collegato)
 2. `sudo homelab-wifi switch` → ricollegarsi dopo ~1 min (`journalctl -t homelab-wifi`)
 3. Staccare il cavo e spostare il NUC; al riavvio parte il Wi-Fi da solo
-4. Verifiche: `https://*.familynet.fyi` da casa e via Tailscale, Samba, `dig @192.168.11.111`, `tailscale status`, notifica di prova (`homelab-notify`)
+4. Verifiche: `https://*.familynet.fyi` da casa e via Tailscale, Samba, `tailscale status`, notifica di prova (`homelab-notify`)
 5. Prova di streaming dalla TV con il contenuto più pesante (4K); se scatta: avvicinare il NUC al router o usare la banda 5 GHz
 6. Aggiornare runbook 1.7 (Wi-Fi attivo) e chiudere questo punto
 

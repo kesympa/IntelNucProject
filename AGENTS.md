@@ -7,10 +7,10 @@ File di passaggio di consegne per qualunque agente (Claude Code, Antigravity, �
 Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 
 * Sul sistema: solo quadletman, Cockpit, Tailscale, Samba, sshd. Eccezioni accettate: restic (backup) e gli script di notifica ntfy.
-* Tutto il resto: **compartment Podman rootless gestiti da quadletman** (Caddy, Jellyfin, AdGuard Home).
+* Tutto il resto: **compartment Podman rootless gestiti da quadletman** (Caddy, Jellyfin).
 * **Caddy** fa da reverse proxy per `*.familynet.fyi` con HTTPS (certificato wildcard Let's Encrypt via DNS-01 Cloudflare).
 * Accesso: da casa direttamente sulla LAN (`192.168.11.111`), da fuori casa con **Tailscale** (route `/32` verso il NUC).
-* quadletman raggiungibile solo come Tailscale Service; Cockpit, Jellyfin e AdGuard dietro Caddy.
+* quadletman raggiungibile solo come Tailscale Service; Cockpit e Jellyfin dietro Caddy.
 
 ## 2. Dove trovare cosa
 
@@ -46,7 +46,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 * SSH: alias `fedora-srv` (`192.168.11.111`, utente `michaela`) dal portatile; funziona anche via Tailscale (`intel-nuc`). Tailscale SSH è disattivato.
 * Portatile dell'utente: Fedora **Silverblue** → strumenti CLI in `~/.local/bin` (es. `tofu`, `cf-terraforming`), niente pacchetti di sistema.
 * Il server MCP "linux" non si autentica sul NUC: usare `ssh -o BatchMode=yes fedora-srv '…'` per i controlli.
-* Interfacce: `https://cockpit.familynet.fyi`, `https://jellyfin.familynet.fyi`, `https://adguard.familynet.fyi`; quadletman solo via Tailscale Service (fallback: `ssh -L 8080:127.0.0.1:8080 fedora-srv`).
+* Interfacce: `https://cockpit.familynet.fyi`, `https://jellyfin.familynet.fyi`; quadletman solo via Tailscale Service (fallback: `ssh -L 8080:127.0.0.1:8080 fedora-srv`).
 
 ## 5. Configurazione Tailscale (riepilogo; dettagli e comandi in runbook sez. 2)
 
@@ -75,7 +75,6 @@ La parte **console** è gestita da OpenTofu (`OpenTofu/tailscale/`, dal 2026-12-
 Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con route `/32` e grants, Caddy con header di sicurezza, Jellyfin con transcodifica QSV e app sulla TV Samsung, Samba solo SMB3, quota XFS 200 GB su `/srv/media`, backup restic giornaliero su Cloudflare R2, notifiche ntfy + healthcheck giornaliero, record DNS anti-spoofing (SPF/DMARC/null MX), CAA, Cloudflare e Tailscale gestiti con OpenTofu.
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
-* **Open point 3**: AdGuard da rimuovere (`Docs/runbook/adguard.md` sez. 7–8), poi aggiornare il runbook.
 * **Open point 15 → 1**: gerarchia delle cartelle media, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
 * Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete, avviso R2.
 
