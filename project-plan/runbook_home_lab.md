@@ -469,6 +469,21 @@ App non disponibile nello store per il modello → installazione in modalità sv
 
 Aggiornamento dell'app: riattivare *Developer mode* e ripetere il punto 2. Controllare che *Host PC IP* sia ancora quello del portatile.
 
+### 6.2 Librerie e utenti — 2026-12-22 (ADR-005)
+| Libreria | Tipo | Cartella nel container | `Adulti` | `Bestiette` |
+|---|---|---|---|---|
+| Film | Movies | `/media/Adulti/Film` | sì | no |
+| Serie TV | Shows | `/media/Adulti/Serie` | sì | no |
+| Anime | Shows | `/media/Adulti/Anime` | sì | no |
+| Film per Tutti | Movies | `/media/Bestiette/Film` | no | sì |
+| Shows per bambini | Shows | `/media/Bestiette/Serie` | no | sì |
+| Musica | Music | `/media/Bestiette/Musica` | no | sì |
+
+* Utenti: `Admin` (solo amministrazione, vede tutto, unico che può eliminare i media), `Adulti` (condiviso dai due adulti), `Bestiette` (condiviso dai bambini).
+* Lingua: contenuti degli adulti in inglese, dei bambini in italiano.
+* `/media/Adulti/Musica` non ha una libreria.
+* Accesso per utente: Dashboard → Users → *utente* → Access, con *Enable access to all libraries* disattivato. Una libreria nuova o ricreata va spuntata di nuovo per ogni utente.
+
 ---
 
 ## 7. AdGuard Home (rimosso)

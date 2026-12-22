@@ -2,11 +2,11 @@
 
 * **Stato:** accettata
 * **Data:** 2026-12-22
-* **Correlati:** [runbook 9, 9.2](../project-plan/runbook_home_lab.md) · open point 1 (torrent)
+* **Correlati:** [runbook 6.2, 9, 9.2](../project-plan/runbook_home_lab.md) · open point 1 (torrent)
 
 ## Contesto
 
-`/srv/media` aveva cartelle con nomi misti, per tipo e per persona (`Anime`, `Film Miki`, `Film per Tutti`, `Music`). I bambini condividono l'account Jellyfin `Bestiette` e hanno film, serie e musica propri; i due adulti condividono gli stessi contenuti ma con profili separati, e non vogliono vedere quelli dei bambini. La struttura va fissata prima del client torrent.
+`/srv/media` aveva cartelle con nomi misti, per tipo e per persona (`Anime`, `Film Miki`, `Film per Tutti`, `Music`). I bambini condividono l'account Jellyfin `Bestiette` e hanno film, serie e musica propri; i due adulti condividono gli stessi contenuti e un unico account (`Adulti`), e non vogliono vedere quelli dei bambini. La struttura va fissata prima del client torrent.
 
 ## Opzioni valutate
 

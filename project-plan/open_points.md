@@ -4,9 +4,8 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 15 | Gerarchia delle cartelle media | alta | cartelle fatte; restano librerie e utenti Jellyfin |
 | 14 | Tema Jellyfin leggibile dalla TV | alta | da fare |
-| 1 | Torrent client in un compartment quadletman | alta | da fare, dopo il 15 |
+| 1 | Torrent client in un compartment quadletman | alta | da fare |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
 | 20 | Actual Budget: server di prova e import dati | media | da provare |
@@ -39,7 +38,7 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * Web UI di qBittorrent pubblicata dal container gluetun su `127.0.0.1` → Caddy
   * port forwarding: CyberGhost non lo offre su OpenVPN → solo connessioni in uscita (download più lenti con pochi peer)
   * verifiche: IP pubblico visto dal container = server CyberGhost; con gluetun fermo qBittorrent senza rete; nessun DNS leak
-* Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del punto 15. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
+* Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del runbook 9.2. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
 * Cartelle già pronte: `Download/incompleti` e `Download/completati` (runbook 9.2); i file finiti si spostano poi nelle librerie.
 
 ## 13. Disco esterno per i media (futuro)
@@ -57,14 +56,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * CSS personalizzato con font più grande, es. `html { font-size: 115%; }`
   * temi della community via `@import` nel *Custom CSS* (es. *ElegantFin*, *Ultrachromic*): verificare compatibilità con la versione di Jellyfin e con l'app Tizen
 * Verifica: leggibilità dal divano su menu, titoli e sottotitoli; nessun impatto sui client mobile.
-
-## 15. Gerarchia delle cartelle media
-
-Cartelle create e file spostati il 2026-12-22 (ADR-005, runbook 9.2). Resta in Jellyfin:
-
-* eliminare le librerie vecchie e creare le sette nuove (una per cartella)
-* accesso: `Bestiette` solo alle librerie Bestiette; `Michaela` e il nuovo utente del marito solo a quelle Adulti
-* verificare cosa vede ogni utente, poi documentare nel runbook 6.2
 
 ## 16. Spostamento del NUC su Wi-Fi
 
