@@ -164,7 +164,11 @@ Client:
 * In casa, con Tailscale spento (`tailscale down`) o `--accept-routes=false`, il traffico verso il NUC va direttamente in LAN (accettato anche con Tailscale acceso: costo minimo).
 
 ### 2.1 Tag del server e policy
-Access controls (console Tailscale):
+Gestione come codice (2026-12-22, ex open point 23): cartella `tailscale/` del repository `OpenTofu` (provider `tailscale/tailscale` 0.30). Comprende policy, tag, chiave senza scadenza e route approvata di `intel-nuc`, definizione dei Services. Si modifica lì (`tofu plan` → `tofu apply`, commit dello stato cifrato), **non dalla console**: l'apply sovrascrive l'intera policy.
+* Segreti in `~/.config/tailscale-tofu/env` sul portatile (OAuth client dedicato, passphrase dello stato nel password manager); scope nel `README.md` della cartella.
+* Restano manuali i comandi sul nodo (`tailscale up/set/serve`).
+
+Regole principali (testo completo in `policy.hujson`, che contiene anche la regola `ssh` predefinita verso i propri dispositivi):
 ```json
 "tagOwners": { "tag:server": ["autogroup:admin"] },
 "grants": [

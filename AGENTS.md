@@ -19,9 +19,9 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 | Configurazione attuale, comandi, verifiche | `Docs/runbook_home_lab.md` (fonte di verità) |
 | Decisioni e motivazioni | `Docs/adr/ADR-001…004` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin) |
 | Cosa resta da fare | `Docs/open_points.md` |
-| Revisione di rete ancora aperta | `Docs/network_findings.md` (resta N2: cambio subnet, rimandato) |
+| Revisione di rete ancora aperta | `Docs/network_findings.md` (resta N2: cambio subnet) |
 | Revisione di sicurezza | `Docs/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
-| Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/` (attivo), `tailscale/` (import da eseguire, open point 23) |
+| Cloudflare e Tailscale come codice | repository `OpenTofu/`, una sottocartella per provider: `cloudflare/`, `tailscale/` |
 | Quadlet di riferimento | `quadlets/` |
 | Obsoleto, non usare | `Docs/old/` |
 
@@ -33,7 +33,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 * **Segreti**: mai stamparli, mai scriverli nei documenti o nei commit, mai farli passare dall'agente. Le credenziali le inserisce l'utente. Riguarda: token Cloudflare (Caddy, restic, OpenTofu), password restic, chiavi R2, passphrase dello stato OpenTofu, topic ntfy, ID account/zona Cloudflare.
 * **sudo** sul NUC: chiede la password. Per lavori amministrativi l'utente abilita una regola temporanea `/etc/sudoers.d/99-claude-temp` e dice lui quando rimuoverla; rimuoverla solo su sua indicazione.
 * Compartment e container: si gestiscono **tramite quadletman** (il suo DB `/var/lib/quadletman/quadletman.db` è la fonte di verità), non modificando a mano le unit generate.
-* Modifiche al DNS Cloudflare: **nel codice** (`OpenTofu/cloudflare/`, `tofu plan` → `tofu apply`), non dalla dashboard; dopo ogni apply, commit di `terraform.tfstate` (cifrato).
+* Modifiche al DNS Cloudflare e alla console Tailscale (policy, tag, route, Services): **nel codice** (`OpenTofu/cloudflare/`, `OpenTofu/tailscale/`, `tofu plan` → `tofu apply`), non dalla dashboard; dopo ogni apply, commit di `terraform.tfstate` (cifrato).
 * Voci di revisione (`security_issues.md`, `network_findings.md`): si discutono una alla volta con l'utente; quando risolte o accettate si **rimuovono** dal file e si aggiorna il runbook. Open point completati: tolti da `open_points.md`, procedura spostata nel runbook.
 * Decisioni importanti → un **ADR** in `Docs/adr/` (problema, opzioni, decisione, conseguenze).
 * Prima di dichiarare qualcosa fatto: **verificarlo** (comando, output) e riportare onestamente gli esiti.
@@ -49,7 +49,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 
 ## 5. Configurazione Tailscale (riepilogo; dettagli e comandi in runbook sez. 2)
 
-Destinata a passare sotto OpenTofu (open point 23). Oggi è tutta manuale: in parte nella **console admin** Tailscale, in parte **sul nodo** (`tailscale set/serve`).
+La parte **console** è gestita da OpenTofu (`OpenTofu/tailscale/`, dal 2026-12-22); quella **sul nodo** (`tailscale set/serve`) è manuale.
 
 **Console admin (tailnet `burro-tarpon.ts.net`)**
 * Nodo `intel-nuc` (`100.65.136.68`) con tag **`tag:server`** (owner: `autogroup:admin`) → chiave senza scadenza.
@@ -71,13 +71,12 @@ Destinata a passare sotto OpenTofu (open point 23). Oggi è tutta manuale: in pa
 
 ## 6. Stato attuale
 
-Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con route `/32` e grants, Caddy con header di sicurezza, Jellyfin con transcodifica QSV e app sulla TV Samsung, Samba solo SMB3, quota XFS 200 GB su `/srv/media`, backup restic giornaliero su Cloudflare R2, notifiche ntfy + healthcheck giornaliero, record DNS anti-spoofing (SPF/DMARC/null MX), CAA, Cloudflare gestito con OpenTofu (Tailscale non ancora).
+Fatto (dettagli nel runbook): hardening di sistema, firewall, Tailscale con route `/32` e grants, Caddy con header di sicurezza, Jellyfin con transcodifica QSV e app sulla TV Samsung, Samba solo SMB3, quota XFS 200 GB su `/srv/media`, backup restic giornaliero su Cloudflare R2, notifiche ntfy + healthcheck giornaliero, record DNS anti-spoofing (SPF/DMARC/null MX), CAA, Cloudflare e Tailscale gestiti con OpenTofu.
 
 In sospeso (vedi `open_points.md` per l'elenco completo):
-* **N2**: cambio della subnet di casa (rimandato, serve che nessuno sia in casa).
-* **Open point 3**: tenere o rimuovere AdGuard (decide anche su `ip_nonlocal_bind`; prove DNSSEC/DoT).
+* **N2**: cambio della subnet di casa a `192.168.11.0/24`, pronto (`Docs/scripts/homelab-subnet`); serve che nessuno sia in casa.
+* **Open point 3**: AdGuard in prova dopo N2, poi tenere o rimuovere (decide anche su `ip_nonlocal_bind`).
 * **Open point 15 → 1**: gerarchia delle cartelle media, poi client torrent (qBittorrent + gluetun/CyberGhost, eventuale stack Seerr).
-* **Open point 23**: configurazione Tailscale in OpenTofu.
 * Altri: tema Jellyfin per la TV, test sottotitoli/audio, Wi-Fi (preparato), Wake-on-LAN, Actual Budget, diagramma di rete, avviso R2, pulizia backup migrazione dopo il 2027-01-16.
 
 Prossimo passo: lo sceglie l'utente.

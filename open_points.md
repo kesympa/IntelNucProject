@@ -5,7 +5,7 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
 | 10 | Risolvere le voci di rete in [network_findings.md](network_findings.md) (route `/32`, nuova subnet, policy Tailscale) | **alta** | in corso |
-| 3 | AdGuard Home: tenere (prova opt-in) o rimuovere | media | da decidere a breve |
+| 3 | AdGuard Home: prova opt-in, poi tenere o rimuovere | media | in prova dopo N2 |
 | 1 | Torrent client in un compartment quadletman | alta (prossimo step) | da fare |
 | 6 | Pulizia backup della migrazione | bassa | dopo il 2027-01-16 |
 | 8 | `Containerfile` di Caddy modificabile da quadletman | bassa | opzionale |
@@ -20,7 +20,6 @@ Ultimo aggiornamento: 2026-12-20 · Configurazione attuale: [runbook_home_lab.md
 | 20 | Actual Budget: server di prova e import dati | media | da provare |
 | 21 | Integrazioni con Alexa | bassa | da valutare |
 | 22 | Wake-on-LAN del NUC | media | da verificare |
-| 23 | Configurazione Tailscale in OpenTofu | **alta** (prima di N2) | codice scritto, import da eseguire |
 
 ---
 
@@ -51,13 +50,15 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 ## 3. AdGuard Home: tenere o rimuovere
 
 * Non usato come DNS della casa (nessuna ridondanza) né nel design di rete (split DNS tenuto solo come alternativa futura, [network_findings.md](network_findings.md)).
-* Scelta:
+* Decisione (2026-12-22): **si prova** su 1–2 dispositivi dopo il cambio subnet; se non convince si rimuove.
+* Al termine della prova:
   * **Tenere** per prova opt-in (DNS `192.168.1.111` su 1–2 dispositivi): wizard completato il 2026-12-20 (S1 chiuso).
   * **Rimuovere**: eliminare il compartment `adguard` in quadletman, il blocco `@adguard` nel Caddyfile, il servizio firewall `dns`; poi `ip_unprivileged_port_start` torna a 80 (S14) e `ip_nonlocal_bind` si toglie (S22).
 * Nota (ex S22, chiuso 2026-12-21): `net.ipv4.ip_nonlocal_bind=1` in `/etc/sysctl.d/99-rootless-ports.conf` vale per tutto il sistema ma serve solo ad AdGuard (bind DNS su `192.168.1.111` al boot). Rischio basso.
   * Se si rimuove AdGuard: togliere la riga e `sudo sysctl --system`.
   * Se si tiene: provare a togliere la riga e verificare dopo un riavvio che AdGuard parta (riavvio automatico del container); se non parte, rimetterla.
-* Se si tiene, provare:
+* Già verificato (2026-12-22): blocco pubblicità (`doubleclick.net` → `0.0.0.0`) e DNSSEC (`dnssec-failed.org` → `SERVFAIL`, flag `ad` su `cloudflare.com`).
+* Durante la prova:
   * **DNSSEC**: *Settings → DNS settings → Enable DNSSEC* → verifica con `dig @192.168.1.111 dnssec-failed.org` (atteso `SERVFAIL`) e `dig +dnssec @192.168.1.111 cloudflare.com` (flag `ad`)
   * **Upstream cifrati** (DNS-over-TLS / DNS-over-HTTPS verso l'esterno): es. `tls://1.1.1.1`, `https://dns.quad9.net/dns-query` → il provider Internet non vede le query
   * **DNS-over-TLS verso i client** (es. Android *Private DNS*): AdGuard → *Encryption settings* con un certificato valido (es. `dns.familynet.fyi`, da Caddy o dedicato) e porta 853 pubblicata e aperta nel firewall; più complesso, da valutare dopo i due punti precedenti
@@ -189,15 +190,3 @@ Con il cambio subnet (network_findings N2): aggiornare IP e gateway anche nel pr
   * funziona **solo via cavo** (non con il Wi-Fi del punto 16)
 * Chi invia il "magic packet": serve un dispositivo acceso nella LAN (es. il portatile a casa: `wol <MAC>`; da fuori casa un dispositivo sempre acceso in tailnet o il router, se lo supporta — da verificare sul Vodafone Station 6).
 * Prova: spegnere il NUC, inviare il pacchetto, verificare avvio e sblocco TPM automatico.
-
-## 23. Configurazione Tailscale in OpenTofu
-
-* Obiettivo: come per Cloudflare, la parte "console" di Tailscale come codice (riepilogo attuale: `AGENTS.md` sez. 5, runbook sez. 2).
-* Provider ufficiale `tailscale/tailscale`. Candidati:
-  * `tailscale_acl`: policy (tagOwners, grants) → import della policy attuale, poi modifiche solo dal codice
-  * `tailscale_device_tags` (`tag:server`), `tailscale_device_subnet_routes` (`192.168.1.111/32`), `tailscale_device_key` (scadenza chiave disattivata)
-  * `tailscale_service`: `svc:cockpit`, `svc:quadletman` (supportati dal provider 0.30)
-* Restano **fuori** da OpenTofu: i comandi sul nodo (`tailscale up/set/serve`) → runbook sez. 2.
-* Dove: cartella `tailscale/` del repository `OpenTofu` (2026-12-22). Codice scritto e validato; mancano credenziali, import e confronto con la policy reale.
-* Credenziali: **OAuth client** Tailscale con soli scope necessari (policy file, devices) invece di una API key personale (che scade dopo al massimo 90 giorni).
-* Verifica: dopo l'import `tofu plan` senza modifiche; test di accesso admin/membro come in runbook 2.1.
