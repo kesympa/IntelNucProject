@@ -117,7 +117,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 **Usa:** `gluetun:8090`, `prowlarr:9696`, `/data`. **Produce:** `radarr:7878`, `sonarr:8989`, profili `Originale` e `Italiano`.
 
-- [ ] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
+- [x] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
 - [ ] **2. [U]** *Media Management* (opzioni avanzate visibili):
   * rinomina attiva; hard link attivi; spazio minimo `20480` MB; *Unmonitor Deleted* attivo
   * Radarr: cartella `{Movie CleanTitle} ({Release Year})`, file uguale
@@ -129,7 +129,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
   * *Quality Definitions*: limiti equivalenti a 15 GB per 2 ore di film e 4 GB per episodio
 - [ ] **4. [U]** Client di download: qBittorrent, host `gluetun`, porta `8090`, categorie `radarr`/`sonarr`, rimozione dei completati attiva. In Prowlarr → *Apps*: aggiungere Radarr e Sonarr.
 - [ ] **5. [U]** Importare i titoli esistenti (*Library Import*), profilo secondo la cartella, **non seguiti** e senza rinominarli.
-- [ ] **6. [A]** Provare da Radarr il percorso verso Jellyfin: `curl -s -o /dev/null -w '%{http_code}' https://jellyfin.familynet.fyi`. Se fallisce: aggiungere l'host `jellyfin.familynet.fyi:host-gateway` al container e ripetere (atteso `302`).
+- [x] **6. [A]** Provare da Radarr il percorso verso Jellyfin: `curl -s -o /dev/null -w '%{http_code}' https://jellyfin.familynet.fyi`. Senza modifiche fallisce (provato): in entrambi i container *Custom Hosts* = `jellyfin.familynet.fyi:169.254.1.2` (indirizzo fisso di Podman per il NUC; quadletman non accetta `host-gateway`). Atteso `302`.
 - [ ] **7. [U]** Jellyfin → *Dashboard → API Keys* → chiave `arr`. In Radarr e Sonarr → *Connect*: **Emby / Jellyfin** (aggiornamento libreria attivo; percorso `/data` → `/media`) e **ntfy** con un argomento nuovo, per importazione e problemi di salute.
 - [ ] **8. [U+A]** Prove, con titoli scelti dall'utente:
   * film per adulti e una stagione di una serie: nome corretto, visibili solo ad `Adulti`, notifica ricevuta quando il titolo è già in Jellyfin
