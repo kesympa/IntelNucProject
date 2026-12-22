@@ -39,7 +39,10 @@ Due computer si scambiano un torrent solo se almeno uno dei due accetta connessi
 
 * Titoli popolari: molti utenti raggiungibili, nessuna differenza pratica.
 * Titoli rari o vecchi: possono essere lenti o non completarsi.
+* Non dipende da quanto si condivide: anche senza port forwarding si invia agli utenti a cui si è collegati.
 * Aprire una porta sul router non serve: il traffico esce dalla VPN, non dalla linea di casa.
+* **Spegnere la VPN non aiuta**: la linea di casa è dietro CGNAT, quindi non riceve connessioni nemmeno senza VPN; in più mostrerebbe l'IP di casa agli altri utenti. Nessun interruttore: il blocco a VPN spenta resta sempre attivo.
+* Per un titolo raro: provare un altro torrent con più fonti (*seed*) o lasciarlo in coda più a lungo.
 * gluetun lo gestisce solo con Private Internet Access, ProtonVPN, Perfect Privacy e PrivateVPN. Cambiare VPN solo se diventa un problema reale.
 
 ## 5. Opzioni
@@ -54,6 +57,29 @@ Due computer si scambiano un torrent solo se almeno uno dei due accetta connessi
 | **Impegno** | basso | configurazione iniziale lunga, più parti che si possono rompere |
 
 **Proposta: partire da A e aggiungere B solo se serve.** gluetun, qBittorrent, cartelle e notifiche restano gli stessi. Se scegliere i risultati e rinominare i file diventa noioso, si aggiungono Prowlarr, Radarr e Sonarr; Seerr per ultimo.
+
+### Ricerca nell'opzione A (plugin Python)
+* I plugin sono piccoli script Python, uno per sito, eseguiti da qBittorrent: nessun container in più.
+* L'immagine `linuxserver/qbittorrent` contiene già Python 3; ricerca e installazione dei plugin sono disponibili nella pagina web (scheda *Search* → *Search plugins*).
+* I plugin restano nel volume `/config`, quindi sopravvivono agli aggiornamenti dell'immagine.
+* La ricerca passa anch'essa dalla VPN, perché usa la rete di qBittorrent.
+* Sicurezza: codice di terzi. Partire da quelli ufficiali; gli altri solo dopo averli letti. Il container vede solo `/srv/media`.
+* I plugin si rompono quando un sito cambia: vanno aggiornati ogni tanto.
+* Evoluzione possibile senza passare a B: Prowlarr come unica fonte di ricerca, con un plugin per qBittorrent.
+
+### Container dell'opzione B
+| Container | Compito | Serve? |
+|---|---|---|
+| gluetun | tunnel VPN, blocca tutto se cade | sì (anche in A) |
+| qBittorrent | scarica | sì (anche in A) |
+| Prowlarr | elenco dei siti di ricerca, condiviso con Radarr e Sonarr | sì |
+| Radarr | film: cerca, sceglie, passa a qBittorrent, rinomina e archivia | sì |
+| Sonarr | come Radarr, per le serie, compresi i nuovi episodi | sì |
+| Seerr | pagina semplice per richiedere i titoli | facoltativo: si può usare direttamente Radarr/Sonarr |
+| Bazarr | sottotitoli | facoltativo (sezione 6) |
+| Byparr | aiuta Prowlarr con i siti protetti da controlli anti-bot | solo se un sito lo richiede |
+
+Di Mauro non interessano: Grimmory e il suo database, LazyLibrarian (libri).
 
 ### Dallo stack di Mauro (`Other/Mauro/arrstack.yaml`)
 * Da riprendere: una sola radice per download e librerie (spostamenti immediati).
@@ -88,7 +114,6 @@ download → Download/incompleti → cartella della categoria (es. Adulti/Film) 
 * gluetun usa CyberGhost via OpenVPN: servono utente, password, certificato e chiave di una configurazione manuale creata nell'account CyberGhost (non il login normale).
 * Quali Paesi CyberGhost permettono il torrent.
 * quadletman: container che usa la rete di un altro container.
-* Ricerca utilizzabile dalla pagina web di qBittorrent. I plugin di ricerca sono script Python di terzi: installare solo quelli di cui ci si fida.
 * Permessi di scrittura su `/srv/media` (ACL come per Jellyfin, runbook 6).
 * Prove finali: IP visto dal container = CyberGhost; a gluetun fermo qBittorrent non ha rete; nessun DNS leak.
 
