@@ -481,6 +481,14 @@ Restart=always
 * Boolean `virt_use_samba`: **off**, non pertinente (riguarda share CIFS montate da altri host, es. NAS) e non permette di togliere `SecurityLabelDisable`.
 * Alternativa scartata: etichetta `container_file_t` + `:z` + `samba_export_all_rw` → allenta SELinux su Samba (servizio esposto in LAN).
 * Media in lettura/scrittura e Jellyfin `spc_t`: rischio accettato (2026-12-21, ex S8) per poter eliminare i contenuti dall'app Jellyfin. Alternativa documentata: bind `ro` + salvataggi interni (artwork, NFO, sottotitoli, testi) ed eventualmente `virt_use_samba` + confinamento `container_t`.
+* Permesso di scrittura per `qm-jellyfin` con ACL (2026-12-22): il solo mount in scrittura non bastava, i file sono `michaela:media`. L'ACL predefinita vale anche per i nuovi file (Samba compreso):
+  ```bash
+  sudo setfacl -R -m u:qm-jellyfin:rwX,m::rwX /srv/media
+  sudo find /srv/media -type d -exec setfacl -m d:u::rwx,d:u:qm-jellyfin:rwx,d:g::rwx,d:m::rwx,d:o::r-x {} +
+  getfacl /srv/media                                           # verifica: user:qm-jellyfin:rwx + default
+  sudo setfacl --restore=/root/media-acl-backup-20261222.txt   # permessi precedenti (solo finché i percorsi non cambiano)
+  ```
+  In Jellyfin può eliminare solo l'utente `Admin` (6.2).
 * `AddDevice=/dev/dri/renderD128`: GPU Intel per transcodifica hardware. In Jellyfin → Dashboard → Playback → Transcoding: *Intel QuickSync (QSV)*, device `/dev/dri/renderD128`.
 * Dati: volumi `jellyfin-config` / `jellyfin-cache` in `/home/qm-jellyfin/.local/share/containers/storage/volumes/`.
 
