@@ -99,7 +99,7 @@ Seerr ─▶ Radarr / Sonarr ─▶ Prowlarr ─(proxy di gluetun)─▶ siti di
 
 * Il profilo non cambia da solo in base alla lingua originale: per un titolo di altra lingua (es. francese, coreano) si sceglie `Italiano` nella richiesta.
 * **Un titolo, una destinazione**: ogni film o serie esiste una volta sola, per gli adulti o per i bambini.
-* Serie: **una stagione per richiesta**. Eliminazione a mano; avviso ntfy sotto 40 GB liberi.
+* Serie: **una stagione per richiesta**. Eliminazione a mano; avviso ntfy a 80%, 90% e 95% di spazio usato.
 * Siti di ricerca: solo pubblici.
 
 * Qualità: 1080p preferita, 720p accettata, **niente 4K**; massimo indicativo 15 GB a film, 4 GB a episodio.

@@ -852,8 +852,11 @@ Notifiche push sul telefono tramite il servizio gratuito `ntfy.sh` (nessun accou
 | `/etc/systemd/system/notify-failure@.service` | notifica "unità fallita" (priorità massima) |
 | `/etc/systemd/system/{homelab-backup,dnf5-automatic}.service.d/notify.conf` | `OnFailure=notify-failure@%n.service` → notifica immediata se falliscono |
 | `/usr/local/sbin/homelab-healthcheck` + `homelab-healthcheck.{service,timer}` | ogni giorno alle 09:00 (`Persistent=true`); notifica **solo** se trova problemi |
+| `/usr/local/sbin/homelab-spazio` + `homelab-spazio.{service,timer}` | ogni 10 minuti; spazio di `/srv/media` (sui 200 GB della quota) e del disco di sistema |
 
-Controlli giornalieri:
+Spazio disco (2026-12-22): **una notifica per soglia** a 80%, 90% e 95% (priorità 3, 4, 5). Si riarma quando l'uso scende di oltre 2 punti sotto la soglia segnalata; stato in `/var/lib/homelab/spazio-*`; se l'invio fallisce riprova al giro dopo.
+
+Controlli giornalieri (ripetuti finché il problema resta):
 * unità fallite del sistema e di tutti i compartment `qm-*` (comprende `podman-auto-update`, `caddy-rebuild`, healthcheck dei container);
 * quota `/srv/media` ≥ 90%;
 * disco di sistema ≥ 85%;
@@ -867,6 +870,8 @@ Prove:
 sudo /usr/local/sbin/homelab-notify "NUC: test" "prova" 3                                   # notifica di prova
 sudo systemd-run --unit=t -p OnFailure=notify-failure@t.service.service /bin/false; sudo systemctl reset-failed t   # finta unità fallita
 sudo /usr/local/sbin/homelab-healthcheck                                                     # controllo manuale ("OK" se tutto bene)
+sudo /usr/local/sbin/homelab-spazio                                                          # percentuali attuali e soglia già segnalata
+sudo STATE=$(mktemp -d) TEST_PCT=92 /usr/local/sbin/homelab-spazio                            # notifica di prova al 92%
 ```
 Verifica 2026-12-21: notifica di prova inviata, notifica su unità fallita e allarme del controllo giornaliero funzionanti.
 

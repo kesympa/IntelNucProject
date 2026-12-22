@@ -154,7 +154,7 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 - [ ] **1. [A]** `homelab-backup`: aggiungere `snap` per i database di Radarr, Sonarr, Prowlarr e Seerr, solo se esistono; escludere i database in uso, `MediaCover` e i log.
 - [ ] **2. [A]** Backup manuale: atteso `Result=success`; `restic ls latest` mostra i quattro database; le copie superano `pragma integrity_check`; dimensione su R2 ancora sotto 5 GB.
-- [ ] **3. [A]** `homelab-healthcheck`: due controlli nuovi. (8) meno di 40 GB liberi nella quota; (9) se il compartment è attivo, IP di qBittorrent uguale a quello di casa oppure non leggibile. Provarli con una soglia alzata e con gluetun fermo: la notifica arriva; poi `OK`.
+- [ ] **3. [A]** `homelab-healthcheck`: un controllo nuovo (lo spazio è già coperto da `homelab-spazio`, runbook 13): (8) se il compartment è attivo, IP di qBittorrent uguale a quello di casa oppure non leggibile. Provarlo con gluetun fermo: la notifica arriva; poi `OK`.
 - [ ] **4. [A]** Attivare `podman-auto-update.timer` per `qm-torrent` (runbook 5.4). Forzare un aggiornamento o un riavvio di gluetun: qBittorrent torna in rete da solo.
 - [ ] **5. [A]** Documenti: nuova sezione del runbook *Compartment `torrent`*; aggiornare 5.3, 5.4 (porte), 9.2 (nomi), 12, 13; `ADR-006` con opzioni e decisione; chiudere l'open point 1; aggiornare `AGENTS.md`. Commit in `Docs/`.
 
