@@ -18,7 +18,7 @@
 
 ## Decisione
 
-**Opzione A**, una libreria Jellyfin per cartella, accesso alle librerie per utente. Anime tra le serie degli adulti, senza libreria dedicata. Download del torrent in `Download/`, fuori dalle librerie ma nella stessa quota.
+**Opzione A**, una libreria Jellyfin per cartella, accesso alle librerie per utente. Gli anime hanno cartella e libreria proprie (`Adulti/Anime`). Download del torrent in `Download/`, fuori dalle librerie ma nella stessa quota.
 
 ## Conseguenze
 

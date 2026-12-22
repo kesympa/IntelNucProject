@@ -62,7 +62,7 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 
 Cartelle create e file spostati il 2026-12-22 (ADR-005, runbook 9.2). Resta in Jellyfin:
 
-* eliminare le librerie vecchie e creare le sei nuove (una per cartella)
+* eliminare le librerie vecchie e creare le sette nuove (una per cartella)
 * accesso: `Bestiette` solo alle librerie Bestiette; `Michaela` e il nuovo utente del marito solo a quelle Adulti
 * verificare cosa vede ogni utente, poi documentare nel runbook 6.2
 
