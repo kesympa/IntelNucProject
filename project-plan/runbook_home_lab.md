@@ -307,12 +307,14 @@ RUN xcaddy build --with github.com/caddy-dns/cloudflare
 FROM docker.io/library/caddy:latest
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 ```
-* Salvare **non** ricostruisce l'immagine: lo fa il rebuild mensile o quello manuale (sotto, ~3 minuti). Se la build fallisce Caddy resta sull'immagine attuale.
+* **Salvare avvia il rebuild** (~3 minuti): `caddy-rebuild.path` controlla il file e lancia `caddy-rebuild.service` (sez. 10). Caddy si riavvia solo se la build riesce e l'immagine è cambiata.
+* Se la build fallisce Caddy resta sull'immagine attuale e il controllo giornaliero manda una notifica (sez. 13). Esito subito, da terminale: `sudo journalctl _UID=$(id -u qm-caddy) -n 30`.
+* Non salvare di nuovo mentre la build è in corso: la seconda modifica potrebbe non avviarne un'altra.
 * ⚠️ Nel container `caddy` lasciare l'immagine `localhost/caddy-cloudflare:latest` e **non** selezionare la build: quadletman 0.5.5 creerebbe una dipendenza da `caddy-cloudflare.service`, mentre Podman genera `caddy-cloudflare-build.service` (Caddy probabilmente non partirebbe), e la build girerebbe a ogni avvio.
 
 Immagine costruita in locale perché i plugin Caddy vanno compilati nel binario (l'immagine ufficiale non ha provider DNS); usa solo immagini ufficiali `caddy` + sorgente del plugin.
 
-Rebuild automatico mensile (vedi 10). Rebuild manuale:
+Rebuild automatico: ogni mese (aggiorna Caddy) e a ogni salvataggio del `Containerfile`. Rebuild manuale:
 ```bash
 cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user start caddy-rebuild.service
 ```
@@ -602,7 +604,7 @@ sudo mount -t cifs //smb.familynet.fyi/media ~/Applications/samba -o rw,username
 | Pacchetti Fedora | `dnf5-automatic.timer` (sistema) | ogni giorno 06:00 (+0–60 min, o al boot se il NUC era spento); reboot solo se necessario (+5 min) |
 | Tailscale | auto-update integrato | al rilascio |
 | Jellyfin | `podman-auto-update.timer` (utente `qm-jellyfin`) | ogni giorno ~00:00; rollback automatico se il nuovo container non parte; immagini vecchie rimosse (`podman image prune`, incluso nell'unità di sistema) |
-| Caddy | `caddy-rebuild.timer` (utente `qm-caddy`) | il 1° del mese 04:30 (+0–60 min); riavvio solo se l'immagine cambia |
+| Caddy | `caddy-rebuild.timer` (utente `qm-caddy`) | il 1° del mese 04:30 (+0–60 min) e quando si salva il `Containerfile` (`caddy-rebuild.path`); riavvio solo se l'immagine cambia |
 
 **Pacchetti Fedora** — `/etc/dnf/automatic.conf` (sovrascrive `/usr/share/dnf5/dnf5-plugins/automatic.conf`):
 ```ini
@@ -670,9 +672,20 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 ```
+`/home/qm-caddy/.config/systemd/user/caddy-rebuild.path` (rebuild al salvataggio da quadletman):
+```ini
+[Unit]
+Description=Rebuild Caddy image when the Containerfile is saved in quadletman
+
+[Path]
+PathChanged=%h/builds/caddy-cloudflare/Containerfile
+
+[Install]
+WantedBy=default.target
+```
 ```bash
 cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user daemon-reload
-cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user enable --now caddy-rebuild.timer
+cd / && sudo -u qm-caddy XDG_RUNTIME_DIR=/run/user/985 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/985/bus systemctl --user enable --now caddy-rebuild.timer caddy-rebuild.path
 ```
 (La build usa ~3,5 GB di RAM per qualche minuto.)
 
