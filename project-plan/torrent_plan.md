@@ -104,11 +104,14 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 
 **Usa:** proxy `http://gluetun:8888`. **Produce:** `prowlarr:9696`.
 
-- [ ] **1. [U]** Container `prowlarr`: `lscr.io/linuxserver/prowlarr:latest`, rete `torrent`, porta `127.0.0.1:9696:9696`, volume `prowlarr-config` → `/config`.
-- [ ] **2. [U]** Primo accesso: autenticazione *Forms*, richiesta **sempre**.
-- [ ] **3. [U]** *Settings → Indexers* → proxy HTTP, host `gluetun`, porta `8888`, etichetta `vpn`.
+> **Esito 2026-12-22:** cinque siti pubblici, tutti con etichetta `vpn`; quattro superano *Test*, Internet Archive non risponde entro 45 s. A gluetun fermo falliscono tutti; durante le prove a VPN attiva nessun traffico fuori dalla VPN.
+> * In Prowlarr non esistono siti italiani pubblici (7 privati, 1 semi-privato). Copertura italiana dei siti generali ancora da valutare (passo 4).
+
+- [x] **1. [U]** Container `prowlarr`: `lscr.io/linuxserver/prowlarr:latest`, rete `torrent`, porta `127.0.0.1:9696:9696`, volume `prowlarr-config` → `/config`.
+- [x] **2. [U]** Primo accesso: autenticazione *Forms*, richiesta **sempre**.
+- [x] **3. [U]** *Settings → Indexers* → proxy HTTP, host `gluetun`, porta `8888`, etichetta `vpn`.
 - [ ] **4. [U]** Aggiungere i siti pubblici scelti, **ognuno con l'etichetta `vpn`**; almeno uno con buona copertura italiana. Limitare a 3–5.
-- [ ] **5. [A]** Verifica: a gluetun fermo le ricerche falliscono; a gluetun attivo ogni sito supera *Test*. Byparr solo se un sito necessario fallisce per i controlli anti-bot.
+- [x] **5. [A]** Verifica: a gluetun fermo le ricerche falliscono; a gluetun attivo ogni sito supera *Test*. Byparr solo se un sito necessario fallisce per i controlli anti-bot.
 
 ### Attività 4: Radarr e Sonarr
 
