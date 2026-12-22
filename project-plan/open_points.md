@@ -4,7 +4,7 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 15 | Gerarchia delle cartelle media | alta | da decidere (prima del torrent) |
+| 15 | Gerarchia delle cartelle media | alta | cartelle fatte; restano librerie e utenti Jellyfin |
 | 14 | Tema Jellyfin leggibile dalla TV | alta | da fare |
 | 1 | Torrent client in un compartment quadletman | alta | da fare, dopo il 15 |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
@@ -28,7 +28,7 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Compartment quadletman `torrent` (utente `qm-torrent`):
   * Ports: `127.0.0.1:8090:8080` (Web UI, solo loopback) → Caddy `torrent.familynet.fyi` (runbook 5.4)
   * Porta peer (es. `6881` tcp/udp): pubblicarla su `0.0.0.0` e aprirla in firewalld solo se servono connessioni in ingresso; port-forward sul router opzionale
-  * Bind `/srv/media/downloads` (o `/srv/media`) → `/downloads` **senza** `:z`/`:Z` + *Security label disable* (come Jellyfin, runbook 6)
+  * Bind `/srv/media/Download` (o `/srv/media`) → `/downloads` **senza** `:z`/`:Z` + *Security label disable* (come Jellyfin, runbook 6)
   * Auto update: `registry` + `podman-auto-update.timer` (runbook 5.4 punto 6)
 * Permessi da risolvere prima:
   * I file creati da un container rootless appartengono a `qm-torrent` (o a un suo sub-UID): Samba (`@media`) e Jellyfin devono poterli leggere/scrivere.
@@ -40,7 +40,7 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * port forwarding: CyberGhost non lo offre su OpenVPN → solo connessioni in uscita (download più lenti con pochi peer)
   * verifiche: IP pubblico visto dal container = server CyberGhost; con gluetun fermo qBittorrent senza rete; nessun DNS leak
 * Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del punto 15. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
-* Opzionale: cartelle `downloads/incomplete` e `downloads/complete`, libreria Jellyfin che punta a `complete`.
+* Cartelle già pronte: `Download/incompleti` e `Download/completati` (runbook 9.2); i file finiti si spostano poi nelle librerie.
 
 ## 13. Disco esterno per i media (futuro)
 
@@ -60,15 +60,11 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 
 ## 15. Gerarchia delle cartelle media
 
-* Oggi (`/srv/media`): `Anime/`, `Film Miki/`, `Film per Tutti/`, `Foto/`, `Music/` — nomi misti (per tipo e per persona), un film con il nome del rilascio (`2160p.WEBRip.…`).
-* Da decidere prima del torrent client (punto 1), perché definisce dove finiscono i download.
-* Criteri:
-  * una cartella per **tipo di libreria** Jellyfin (film, serie, anime, musica, foto) → metadati e scraper corretti
-  * permessi per persona: con cartelle separate (es. `Film/Miki`, `Film/Famiglia`) o con l'accesso alle librerie per utente in Jellyfin
-  * nomi secondo le convenzioni Jellyfin: `Film/Titolo (Anno)/Titolo (Anno).ext`, `Serie/Titolo (Anno)/Season 01/Titolo S01E01.ext`
-  * cartella per i download del torrent (es. `Download/incompleti`, `Download/completati`) separata dalle librerie, dentro `/srv/media` (quota, runbook 9.1)
-* Al termine: aggiornare le librerie in Jellyfin, verificare che gli spostamenti restino dentro `/srv/media` (stessa quota) e che i permessi `michaela:media` 2775 siano conservati.
-* Fonte: https://jellyfin.org/docs/general/server/media/movies · https://jellyfin.org/docs/general/server/media/shows
+Cartelle create e file spostati il 2026-12-22 (ADR-005, runbook 9.2). Resta in Jellyfin:
+
+* eliminare le librerie vecchie e creare le sei nuove (una per cartella)
+* accesso: `Bestiette` solo alle librerie Bestiette; `Michaela` e il nuovo utente del marito solo a quelle Adulti
+* verificare cosa vede ogni utente, poi documentare nel runbook 6.2
 
 ## 16. Spostamento del NUC su Wi-Fi
 

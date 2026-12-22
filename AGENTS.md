@@ -18,7 +18,7 @@ Intel NUC (NUC7i5DNKPC) con **Fedora Server 45** come media server di casa.
 |---|---|
 | Configurazione attuale, comandi, verifiche | `Docs/project-plan/runbook_home_lab.md` (fonte di verità) |
 | Procedure passo passo | `Docs/runbook/` (`cambio-subnet.md` con lo script `homelab-subnet`; `adguard.md`) |
-| Decisioni e motivazioni | `Docs/adr/ADR-001…004` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin) |
+| Decisioni e motivazioni | `Docs/adr/ADR-001…005` (DNS pubblico, topologia di rete, backup restic→R2, accesso interfacce admin, gerarchia media) |
 | Cosa resta da fare | `Docs/project-plan/open_points.md` |
 | Revisione di rete | `Docs/project-plan/network_findings.md` (nessuna voce aperta; esito e alternative valutate) |
 | Revisione di sicurezza | `Docs/project-plan/security_issues.md` (vuoto: S1–S22 chiusi o accettati) |
@@ -79,4 +79,4 @@ In sospeso (vedi `open_points.md` per l'elenco completo):
 * Poi, nell'ordine: test sottotitoli/audio (18), Wake-on-LAN (22), Actual Budget (20), diagramma di rete (17), Alexa (21).
 * Facoltativi o futuri: file manager via web (19), Wi-Fi (16, preparato), disco esterno (13).
 
-Prossimo passo: open point 15.
+Prossimo passo: open point 15 (cartelle fatte, restano librerie e utenti Jellyfin).

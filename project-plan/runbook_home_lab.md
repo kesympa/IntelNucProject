@@ -595,6 +595,19 @@ Client (nome coperto dal record wildcard `*` → `192.168.11.111`, nessuna confi
 sudo mount -t cifs //smb.familynet.fyi/media ~/Applications/samba -o rw,username=michaela,uid=$(id -u),gid=$(id -g)
 ```
 
+### 9.2 Cartelle e nomi — 2026-12-22 (ADR-005)
+```
+/srv/media/
+├── Adulti/{Film,Serie,Musica}
+├── Bestiette/{Film,Serie,Musica}
+└── Download/{incompleti,completati}      # client torrent, fuori dalle librerie Jellyfin
+```
+* Film: `Film/Titolo (Anno)/Titolo (Anno).ext`
+* Serie: `Serie/Titolo (Anno)/Season 01/Titolo S01E01 - Episodio.ext`
+* Musica: `Musica/Artista/Album/brano.ext`
+* L'anno distingue classici e remake (es. `Cenerentola (1950)`).
+* Elenco percorsi vecchi → nuovi: `/home/michaela/media-migrazione-20261222.tsv` sul NUC.
+
 ---
 
 ## 10. Aggiornamenti automatici
