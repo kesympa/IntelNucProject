@@ -121,6 +121,8 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 > * Limiti di dimensione: Radarr 128 MB/min, Sonarr 91 MB/min; versioni *Proper/Repack* non riscaricate.
 > * Usare solo i profili `Originale` e `Italiano`: quelli predefiniti non controllano la lingua.
 > * Importati 9 film e 1 serie esistenti, non seguiti; file invariati (elenco precedente in `/root/media-prima-import-20261222.txt`).
+> * Prova stagione (Pioneer One, 6 episodi, licenza libera): nomi, cartella, permessi e hard link corretti (2,8 GB contati una volta). Jellyfin avvisato ma titolo **non** comparso: la libreria *Serie TV* era vuota, quindi Jellyfin non conosceva `/media/Adulti/Serie` e non la sorvegliava. Serve **una scansione manuale** delle librerie dopo il primo titolo in una cartella vuota; poi verificare che i successivi compaiano da soli.
+> * Prova film (Sintel): con `Italiano` nessun download, come atteso; con `Originale` avviato ma fermo al 14% (nessuno che condivide).
 
 - [x] **1. [U]** Container `radarr` e `sonarr`: immagini `lscr.io/linuxserver/…:latest`, rete `torrent`, porte `127.0.0.1:7878:7878` e `127.0.0.1:8989:8989`, volumi `radarr-config`/`sonarr-config` → `/config`; bind `/srv/media` → `/data` senza `:z`/`:Z`; *Security label disable*; `PUID=0`, `PGID=0`, `UMASK=002`. Autenticazione *Forms* sempre richiesta.
 - [x] **2. [U]** *Media Management* (opzioni avanzate visibili):
