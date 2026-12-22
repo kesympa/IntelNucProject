@@ -4,7 +4,7 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 | # | Attività | Priorità | Stato |
 |---|---|---|---|
-| 1 | Torrent client in un compartment quadletman | alta | da fare |
+| 1 | Torrent client in un compartment quadletman | alta | in progettazione ([documento](torrent_project.md)) |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
 | 17 | Diagramma di rete (Excalidraw / draw.io) | bassa | da fare |
 | 16 | Spostamento del NUC su Wi-Fi | futuro | preparato, da eseguire se serve |
@@ -16,27 +16,7 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 
 ## 1. Torrent client (quadlet)
 
-Obiettivo: download diretto sul server in `/srv/media`, gestione da browser.
-
-Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → cartelle di download e file incompleti dentro `/srv/media`.
-
-* Immagine candidata: `lscr.io/linuxserver/qbittorrent:latest` (Web UI) — alternative: Transmission, Deluge.
-* Compartment quadletman `torrent` (utente `qm-torrent`):
-  * Ports: `127.0.0.1:8090:8080` (Web UI, solo loopback) → Caddy `torrent.familynet.fyi` (runbook 5.4)
-  * Porta peer (es. `6881` tcp/udp): pubblicarla su `0.0.0.0` e aprirla in firewalld solo se servono connessioni in ingresso; port-forward sul router opzionale
-  * Bind `/srv/media/Download` (o `/srv/media`) → `/downloads` **senza** `:z`/`:Z` + *Security label disable* (come Jellyfin, runbook 6)
-  * Auto update: `registry` + `podman-auto-update.timer` (runbook 5.4 punto 6)
-* Permessi da risolvere prima:
-  * I file creati da un container rootless appartengono a `qm-torrent` (o a un suo sub-UID): Samba (`@media`) e Jellyfin devono poterli leggere/scrivere.
-  * Opzioni: aggiungere `qm-torrent` al gruppo `media` + `GroupAdd=keep-groups` + `UMASK=002`; oppure `UserNS=keep-id` con PUID/PGID mappati; verificare che la setgid `2775` di `/srv/media` mantenga il gruppo `media`.
-* **VPN CyberGhost** per tutto il traffico torrent:
-  * container `qmcgaw/gluetun` (supporta CyberGhost via OpenVPN) nello stesso compartment; qBittorrent usa la rete di gluetun (`Network=container:gluetun` o pod condiviso) → se la VPN cade, niente traffico (kill switch)
-  * credenziali/certificati CyberGhost come **secret quadletman**, mai in variabili d'ambiente in chiaro
-  * Web UI di qBittorrent pubblicata dal container gluetun su `127.0.0.1` → Caddy
-  * port forwarding: CyberGhost non lo offre su OpenVPN → solo connessioni in uscita (download più lenti con pochi peer)
-  * verifiche: IP pubblico visto dal container = server CyberGhost; con gluetun fermo qBittorrent senza rete; nessun DNS leak
-* Opzionale, stack di richiesta/automazione: **Seerr** (richieste di film/serie dall'interfaccia, integrato con Jellyfin) + Radarr/Sonarr (+ Prowlarr per gli indexer) che inviano a qBittorrent e rinominano secondo la gerarchia del runbook 9.2. Ogni servizio = compartment dietro Caddy; valutare se il carico e la manutenzione valgono per uso familiare.
-* Cartelle già pronte: `Download/incompleti` e `Download/completati` (runbook 9.2); i file finiti si spostano poi nelle librerie.
+Progetto a parte: [torrent_project.md](torrent_project.md) (obiettivo, opzioni, verifiche, decisioni).
 
 ## 18. Jellyfin: test sottotitoli e tracce audio multiple
 
