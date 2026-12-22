@@ -50,24 +50,24 @@ La parte più incerta: se non passa, il progetto si ferma qui.
 - [x] **1. [U]** Account CyberGhost → sezione dei dispositivi → configurazione manuale per *Router / OpenVPN*. Scegliere un Paese in cui CyberGhost consente il torrent e il protocollo UDP. Conservare utente, password, `client.crt` e `client.key` nel password manager.
 - [x] **2. [U]** quadletman → *New* compartment `torrent` → *Networks* → rete `torrent`.
 - [x] **3. [U]** *Secrets*: creare `openvpn_user`, `openvpn_password`, `openvpn_clientcrt`, `openvpn_clientkey`. Certificato e chiave completi, dalle righe `BEGIN` a `END`. gluetun li legge da `/run/secrets/<nome>` senza altre variabili.
-- [ ] **4. [U]** Container `gluetun`:
+- [x] **4. [U]** Container `gluetun`:
   * immagine `docker.io/qmcgaw/gluetun:latest`, pod `vpn` (rete `torrent`, alias del pod `gluetun`, porta del pod `127.0.0.1:8090:8090`); nessun alias o porta sul container
   * capability `CAP_NET_ADMIN`, device `/dev/net/tun`, *Security label disable*, i quattro secret
   * variabili: `VPN_SERVICE_PROVIDER=cyberghost`, `SERVER_COUNTRIES=Switzerland`, `HTTPPROXY=on`
-- [ ] **5. [A]** Verifica del collegamento, senza stampare segreti:
+- [x] **5. [A]** Verifica del collegamento, senza stampare segreti:
   ```bash
   U=qm-torrent; ID=$(id -u $U); q(){ (cd / && sudo -u $U XDG_RUNTIME_DIR=/run/user/$ID "$@"); }
   q podman logs --tail 40 torrent-gluetun | grep -iE 'initialization sequence|public ip|error|denied'
   q podman exec torrent-gluetun wget -qO- https://ipinfo.io/ip; curl -s https://ipinfo.io/ip
   ```
   Atteso: `Initialization Sequence Completed` e due IP **diversi**.
-- [ ] **6. [A]** Se compare un rifiuto SELinux su `/dev/net/tun` (`sudo ausearch -m avc -ts recent`): *Security label disable* solo su gluetun, poi ripetere il passo 5. Se fallisce ancora: **fermarsi** e decidere con l'utente.
+- [x] **6. [A]** Se compare un rifiuto SELinux su `/dev/net/tun` (`sudo ausearch -m avc -ts recent`): *Security label disable* solo su gluetun, poi ripetere il passo 5. Se fallisce ancora: **fermarsi** e decidere con l'utente.
 
 ### Attività 2: qBittorrent dietro la VPN
 
 **Usa:** container `gluetun`. **Produce:** `gluetun:8090` (interfaccia web), categorie `radarr` e `sonarr`, percorso `/data`.
 
-- [ ] **1. [A]** Permessi sui media, con copia di quelli attuali:
+- [x] **1. [A]** Permessi sui media, con copia di quelli attuali:
   ```bash
   sudo sh -c 'getfacl -Rp /srv/media > /root/media-acl-backup-torrent.txt'
   sudo setfacl -R -m u:qm-torrent:rwX,m::rwX /srv/media
