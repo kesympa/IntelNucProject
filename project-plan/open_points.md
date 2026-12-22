@@ -6,10 +6,8 @@ Ultimo aggiornamento: 2026-12-22 · Configurazione attuale: [runbook_home_lab.md
 |---|---|---|---|
 | 1 | Torrent client in un compartment quadletman | alta | da fare |
 | 18 | Jellyfin: test sottotitoli e tracce audio multiple | media | da fare |
-| 22 | Wake-on-LAN del NUC | media | da verificare |
 | 20 | Actual Budget: server di prova e import dati | media | da provare |
 | 17 | Diagramma di rete (Excalidraw / draw.io) | bassa | da fare |
-| 21 | Integrazioni con Alexa | bassa | da valutare |
 | 19 | Client Samba / file manager via web | bassa | facoltativo, da decidere |
 | 16 | Spostamento del NUC su Wi-Fi | futuro | preparato, da eseguire se serve |
 | 13 | Disco esterno per i media | futuro | quando servirà più spazio |
@@ -50,16 +48,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
   * download sottotitoli mancanti (plugin OpenSubtitles) e dove vengono salvati
 * Annotare nel runbook (sez. 6) le impostazioni scelte.
 
-## 22. Wake-on-LAN del NUC
-
-* Obiettivo: accendere il NUC a distanza (non è acceso 24/7).
-* Verificare:
-  * BIOS del NUC7: *Power → Wake on LAN from S4/S5* abilitato
-  * Linux: `ethtool eno1 | grep Wake-on` (atteso `g`); renderlo permanente con `nmcli connection modify "Wired connection 1" 802-3-ethernet.wake-on-lan magic`
-  * funziona **solo via cavo** (non con il Wi-Fi del punto 16)
-* Chi invia il "magic packet": serve un dispositivo acceso nella LAN (es. il portatile a casa: `wol <MAC>`; da fuori casa un dispositivo sempre acceso in tailnet o il router, se lo supporta — da verificare sul Vodafone Station 6).
-* Prova: spegnere il NUC, inviare il pacchetto, verificare avvio e sblocco TPM automatico.
-
 ## 20. Actual Budget: server di prova e import dati
 
 * Obiettivo: provare **Actual Budget** (gestione budget personale, open source) self-hosted e importare dati reali.
@@ -74,13 +62,6 @@ Prerequisito soddisfatto: quota XFS di 200 GB su `/srv/media` (runbook 9.1) → 
 * Contenuto: casa (router, NUC, TV, portatile), Tailscale (dispositivi, route `/32`, Services), Cloudflare (DNS, R2), Caddy e compartment, porte, flussi casa/fuori casa, backup e notifiche.
 * Strumenti: Excalidraw (stile a mano) o draw.io (diagrams.net, più formale); entrambi gratuiti e offline.
 * Salvare il sorgente (`.excalidraw` / `.drawio`) e un'esportazione `.svg`/`.png` in `Docs/diagrams/` (versionati in git).
-
-## 21. Integrazioni con Alexa
-
-* Da valutare cosa serve davvero (comandi vocali per Jellyfin? notifiche? domotica?).
-* Vincolo: le skill Alexa girano nel cloud Amazon e richiedono un endpoint **raggiungibile da Internet** → in contrasto con il design attuale (nessun servizio esposto, ADR-001/002).
-* Opzioni da esplorare: skill che passano da servizi cloud intermedi, esposizione mirata di un solo endpoint (es. Cloudflare Tunnel limitato), oppure nessuna integrazione.
-* Decidere solo dopo aver chiarito l'uso; eventuale nuovo ADR.
 
 ## 19. Client Samba / file manager via web
 

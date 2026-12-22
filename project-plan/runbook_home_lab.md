@@ -138,6 +138,40 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-interface=tailscale0 && 
 * Mai cavo e Wi-Fi attivi insieme (stesso IP): lo script lascia sempre attivo un solo profilo.
 * La password Wi-Fi è in `/etc/NetworkManager/system-connections/home-wifi.nmconnection` (root, 0600), inclusa nel backup cifrato.
 
+### 1.8 Accensione a distanza (Wake-on-LAN con Alexa) — 2026-12-22
+Il NUC non è acceso 24/7: si accende a voce o dall'app Alexa, anche da fuori casa.
+
+**Come funziona**
+```
+"Alexa, accendi Server Casa" / app Alexa → cloud Amazon → skill WOA → Echo di casa → magic packet → NUC (eno1) si accende
+```
+* Il pacchetto lo invia l'**Echo**, che è nella stessa LAN: nessuna porta aperta sul router, nessun problema con il CGNAT. Echo e router devono essere accesi.
+* Tailscale da solo non basta: a NUC spento è spento anche lui, e il magic packet non esce dalla LAN.
+* Dopo l'avvio il disco si sblocca da solo (TPM, 1.1) e i servizi ripartono.
+* Solo accensione. Spegnimento: Cockpit oppure `ssh -t fedora-srv sudo poweroff`.
+
+**Configurazione**
+* BIOS (F2 → *Power*): *Wake on LAN from S4/S5* = *Power On - Normal Boot*, *Deep S4/S5* disattivato. Consigliato *After Power Failure* = *Power On*: dopo un blackout il Wake-on-LAN potrebbe non funzionare. Non toccare Secure Boot (sblocco TPM).
+* Linux: nessuna modifica, `eno1` è già pronta. Verifica: `sudo ethtool eno1 | grep Wake-on` → `Wake-on: g`.
+* Skill Alexa **WOA - Wake on LAN**, collegata con lo stesso account Amazon dell'Echo; computer aggiunto su https://ccccri.github.io/woa/setup.html: nome `Server Casa`, MAC di `eno1` (`54:b2:03:1c:d5:e7`).
+* Funziona **solo via cavo**: non con il NUC su Wi-Fi (1.7).
+
+**Perché questa skill**
+
+| Opzione | Esito |
+|---|---|
+| **WOA** (scelta) | gratuita, open source; basta il MAC, niente software sul NUC; funziona da fuori casa |
+| RemoteRelay (ex WOLSkill) | il sito non permette di aggiungere un computer a mano, propone solo la sua app |
+| SayBoot, PC Agent | richiedono un'app per Windows (PC Agent anche macOS) |
+| Wake on Voice | da fuori casa solo a pagamento e con un dispositivo sempre acceso |
+| Raspberry Pi con Tailscale | valido e senza Amazon, ma è un dispositivo in più da mantenere: riserva |
+
+* Limite accettato: WOA è il progetto di una sola persona, può smettere di funzionare. Conserva un ID Amazon anonimo, nome e MAC del computer; può solo accendere il NUC. Codice: https://github.com/ccccri/woa (si può pubblicare una copia propria).
+
+**Se non si accende**: provare un'app Wake-on-LAN dal telefono sul Wi-Fi di casa (MAC sopra, broadcast `192.168.11.255`, porta `9`). Se funziona, il problema è la skill o l'Echo; altrimenti BIOS, cavo o alimentazione.
+
+Verificato 2026-12-22: acceso a voce in casa e dall'app Alexa in rete mobile; dopo l'avvio nessun servizio fallito, healthcheck, Jellyfin e Cockpit OK.
+
 ---
 
 ## 2. Tailscale
