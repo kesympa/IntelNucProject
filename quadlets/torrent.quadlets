@@ -1,0 +1,31 @@
+# FileName=gluetun
+[Unit]
+Description=quadletman torrent/gluetun
+
+[Container]
+Image=docker.io/qmcgaw/gluetun:latest
+ContainerName=torrent-gluetun
+Network=torrent.network:alias=gluetun:alias=gluetun
+Environment=VPN_SERVICE_PROVIDER=cyberghost
+Environment=SERVER_COUNTRIES=Switzerland
+Environment=HTTPPROXY=on
+Environment=TZ=Europe/Rome
+PublishPort=127.0.0.1:8090:8090
+AddDevice=/dev/net/tun
+AddCapability=CAP_NET_ADMIN
+Secret=openvpn_clientcrt
+Secret=openvpn_clientkey
+Secret=openvpn_password
+Secret=openvpn_user
+AutoUpdate=registry
+HttpProxy=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+---
+# FileName=torrent
+[Network]
+NetworkName=torrent
